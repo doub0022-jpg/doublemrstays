@@ -1,0 +1,19 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") directUrl = env("DIRECT_URL") }
+enum Category { STAYS MOBILITY CRUISES EXPERIENCES }
+enum Role { CUSTOMER ADMIN }
+enum BookingStatus { REQUESTED INFO_NEEDED APPROVED DEPOSIT_PAID PAID CONFIRMED DECLINED CANCELLED COMPLETED }
+model Destination { id String @id @default(cuid()) name String @unique intro String? listings Listing[] }
+model Listing { id String @id @default(cuid()) category Category title String type String description String
+  priceKobo Int unit String capacity Int bedrooms Int? features String[] images String[] verified Boolean @default(false)
+  destinationId String destination Destination @relation(fields: [destinationId], references: [id])
+  blocks AvailabilityBlock[] bookings Booking[] }
+model AvailabilityBlock { id String @id @default(cuid()) listingId String listing Listing @relation(fields: [listingId], references: [id]) start DateTime end DateTime reason String? }
+model Customer { id String @id @default(cuid()) authId String @unique email String @unique name String phone String? role Role @default(CUSTOMER) favourites Favourite[] bookings Booking[] reviews Review[] }
+model Booking { id String @id @default(cuid()) reference String @unique status BookingStatus @default(REQUESTED)
+  customerId String customer Customer @relation(fields: [customerId], references: [id]) listingId String listing Listing @relation(fields: [listingId], references: [id])
+  start DateTime end DateTime guests Int notes String? totalKobo Int? payments Payment[] createdAt DateTime @default(now()) }
+model Payment { id String @id @default(cuid()) bookingId String booking Booking @relation(fields: [bookingId], references: [id]) provider String providerRef String @unique amountKobo Int kind String verifiedAt DateTime? }
+model Review { id String @id @default(cuid()) customerId String customer Customer @relation(fields: [customerId], references: [id]) listingId String rating Int body String approved Boolean @default(false) }
+model Favourite { customerId String customer Customer @relation(fields: [customerId], references: [id]) listingId String @@id([customerId, listingId]) }
+model Enquiry { id String @id @default(cuid()) name String email String phone String service String details Json createdAt DateTime @default(now()) }
