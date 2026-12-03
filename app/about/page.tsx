@@ -1,0 +1,1 @@
+export default function About() { return (<main className="pb-24 pt-32"><div className="mx-auto max-w-3xl px-6"><h1 className="text-5xl">About DOUBLEMRSTAYS</h1><p className="mt-6 text-charcoal/70">Replace this with your company story.</p></div></main>); }
