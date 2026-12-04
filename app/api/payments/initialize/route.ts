@@ -24,7 +24,9 @@ export async function POST(req: Request) {
   if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
   try {
-    const callbackUrl = new URL("/account", req.url).toString();
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
+    if (!siteUrl || !siteUrl.startsWith("https://")) throw new Error("A trusted HTTPS site URL is required");
+    const callbackUrl = new URL("/account", siteUrl).toString();
     const payment = await initPaystack(booking.id, kind, callbackUrl);
     return NextResponse.json({ authorizationUrl: payment.authorization_url, reference: payment.reference });
   } catch {
