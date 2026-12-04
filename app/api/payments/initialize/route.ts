@@ -24,7 +24,8 @@ export async function POST(req: Request) {
   if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
   try {
-    const payment = await initPaystack(booking.id, kind);
+    const callbackUrl = new URL("/account", req.url).toString();
+    const payment = await initPaystack(booking.id, kind, callbackUrl);
     return NextResponse.json({ authorizationUrl: payment.authorization_url, reference: payment.reference });
   } catch {
     return NextResponse.json({ error: "We could not start your payment. Please try again or contact the concierge." }, { status: 502 });
