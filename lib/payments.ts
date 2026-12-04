@@ -1,22 +1,51 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { db } from "./db";
-// All verification is server-side. Amounts are read from our database, never from the browser.
-// Card details never touch this app: Paystack hosts the payment page.
+
+// Amounts are derived from the persisted booking, never from browser input.
+// Paystack hosts checkout; card details never pass through this application.
 export const paymentsEnabled = () =>
   process.env.NEXT_PUBLIC_DEMO_MODE === "false" && Boolean(process.env.PAYSTACK_SECRET_KEY);
 
-export async function initPaystack(bookingId: string, kind: "deposit" | "full") {
+type PaymentKind = "deposit" | "full";
+
+function parsePaymentReference(reference: string): { bookingRef: string; kind: PaymentKind } | null {
+  const match = /^(DMR-[A-Z0-9]+)--(deposit|full)--[0-9]+$/.exec(reference);
+  if (!match) return null;
+  return { bookingRef: match[1], kind: match[2] as PaymentKind };
+}
+
+async function amountDue(bookingId: string, totalKobo: number, kind: PaymentKind) {
+  const payments = await db.payment.findMany({
+    where: { bookingId, provider: "paystack", verifiedAt: { not: null } },
+    select: { amountKobo: true, kind: true },
+  });
+  const paid = payments.reduce((sum, payment) => sum + payment.amountKobo, 0);
+  if (paid >= totalKobo) return 0;
+  if (kind === "deposit") {
+    if (paid > 0) return 0;
+    return Math.round(totalKobo * 0.3);
+  }
+  return totalKobo - paid;
+}
+
+export async function initPaystack(bookingId: string, kind: PaymentKind) {
   if (!process.env.PAYSTACK_SECRET_KEY) throw new Error("Paystack is not configured");
   const booking = await db.booking.findUniqueOrThrow({
     where: { id: bookingId },
     include: { customer: true },
   });
-  if (booking.status !== "APPROVED" || !booking.totalKobo || booking.totalKobo <= 0) {
-    throw new Error("Booking is not approved for payment");
+  const allowed =
+    kind === "deposit"
+      ? booking.status === "APPROVED"
+      : booking.status === "APPROVED" || booking.status === "DEPOSIT_PAID";
+  if (!allowed || !booking.totalKobo || booking.totalKobo <= 0) {
+    throw new Error("Booking is not eligible for this payment");
   }
 
-  // Deposit percentage is currently 30%; confirm the commercial policy before launch.
-  const amount = kind === "deposit" ? Math.round(booking.totalKobo * 0.3) : booking.totalKobo;
+  const amount = await amountDue(booking.id, booking.totalKobo, kind);
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("No balance is due for this payment");
+
+  const reference = `${booking.reference}--${kind}--${Date.now()}`;
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: {
@@ -26,13 +55,13 @@ export async function initPaystack(bookingId: string, kind: "deposit" | "full") 
     body: JSON.stringify({
       email: booking.customer.email,
       amount,
-      reference: `${booking.reference}-${kind}-${Date.now()}`,
+      reference,
       currency: "NGN",
     }),
     cache: "no-store",
   });
   const result = await response.json().catch(() => null);
-  if (!response.ok || result?.status !== true || !result?.data?.authorization_url || !result?.data?.reference) {
+  if (!response.ok || result?.status !== true || !result?.data?.authorization_url || result?.data?.reference !== reference) {
     throw new Error("Paystack could not initialise this payment");
   }
   return result.data as { authorization_url: string; reference: string };
@@ -40,6 +69,9 @@ export async function initPaystack(bookingId: string, kind: "deposit" | "full") 
 
 export async function verifyPaystack(reference: string) {
   if (!reference || !process.env.PAYSTACK_SECRET_KEY) return false;
+  const parsed = parsePaymentReference(reference);
+  if (!parsed) return false;
+
   const response = await fetch(
     `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
     {
@@ -56,31 +88,32 @@ export async function verifyPaystack(reference: string) {
     transaction.reference !== reference
   ) return false;
 
-  const parts = reference.split("-");
-  const kind = parts[3];
-  if (kind !== "deposit" && kind !== "full") return false;
-  const bookingRef = parts.slice(0, 3).join("-");
-  const booking = await db.booking.findUnique({ where: { reference: bookingRef } });
-  if (!booking?.totalKobo || booking.status !== "APPROVED") return false;
+  const booking = await db.booking.findUnique({ where: { reference: parsed.bookingRef } });
+  if (!booking?.totalKobo) return false;
+  const allowed =
+    parsed.kind === "deposit"
+      ? booking.status === "APPROVED"
+      : booking.status === "APPROVED" || booking.status === "DEPOSIT_PAID";
+  if (!allowed) return false;
 
-  const expected = kind === "deposit" ? Math.round(booking.totalKobo * 0.3) : booking.totalKobo;
-  if (!Number.isInteger(transaction.amount) || transaction.amount !== expected) return false;
+  const expected = await amountDue(booking.id, booking.totalKobo, parsed.kind);
+  if (!expected || !Number.isSafeInteger(transaction.amount) || transaction.amount !== expected) return false;
 
   await db.payment.upsert({
     where: { providerRef: reference },
-    update: {},
+    update: { verifiedAt: new Date() },
     create: {
       bookingId: booking.id,
       provider: "paystack",
       providerRef: reference,
       amountKobo: transaction.amount,
-      kind,
+      kind: parsed.kind,
       verifiedAt: new Date(),
     },
   });
   await db.booking.update({
     where: { id: booking.id },
-    data: { status: kind === "deposit" ? "DEPOSIT_PAID" : "PAID" },
+    data: { status: parsed.kind === "deposit" ? "DEPOSIT_PAID" : "PAID" },
   });
   return true;
 }
@@ -93,4 +126,4 @@ export const validPaystackSignature = (raw: string, signature: string | null) =>
   return supplied.length === calculated.length && timingSafeEqual(supplied, calculated);
 };
 
-// Flutterwave is intentionally not enabled until its own server-side verification is implemented.
+// Flutterwave remains disabled until its own server-side verification is implemented.
