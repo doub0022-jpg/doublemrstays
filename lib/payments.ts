@@ -73,6 +73,14 @@ export async function verifyPaystack(reference: string) {
   const parsed = parsePaymentReference(reference);
   if (!parsed) return false;
 
+  // Paystack can send both a webhook and a browser return for one charge.
+  // Treat a previously verified reference as successful without reprocessing it.
+  const existing = await db.payment.findUnique({
+    where: { providerRef: reference },
+    select: { verifiedAt: true },
+  });
+  if (existing?.verifiedAt) return true;
+
   const response = await fetch(
     `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
     {
