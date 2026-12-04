@@ -28,7 +28,7 @@ async function amountDue(bookingId: string, totalKobo: number, kind: PaymentKind
   return totalKobo - paid;
 }
 
-export async function initPaystack(bookingId: string, kind: PaymentKind) {
+export async function initPaystack(bookingId: string, kind: PaymentKind, callbackUrl?: string) {
   if (!process.env.PAYSTACK_SECRET_KEY) throw new Error("Paystack is not configured");
   const booking = await db.booking.findUniqueOrThrow({
     where: { id: bookingId },
@@ -57,6 +57,7 @@ export async function initPaystack(bookingId: string, kind: PaymentKind) {
       amount,
       reference,
       currency: "NGN",
+      ...(callbackUrl ? { callback_url: callbackUrl } : {}),
     }),
     cache: "no-store",
   });
