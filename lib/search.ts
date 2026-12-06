@@ -5,7 +5,7 @@ const OVER_BUDGET_TOLERANCE = 1.3; // show up to 30% over budget as clearly-labe
 export function search(items: Listing[], q: Query): Result {
   const pool = items.filter((i) =>
     i.category === q.category && i.status !== "unavailable" &&
-    (!q.destination || i.location.toLowerCase() === q.destination.toLowerCase()) &&
+    (!q.destination || i.location.toLowerCase().includes(q.destination.toLowerCase())) &&
     (!q.guests || i.capacity >= q.guests) &&
     (!q.type || i.type.toLowerCase().includes(q.type.toLowerCase())) &&
     (!q.bedrooms || (i.bedrooms ?? 0) >= q.bedrooms));
