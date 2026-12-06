@@ -20,6 +20,7 @@ export async function verifyPaystack(reference:string){
  const r=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`},cache:"no-store"});
  if(!r.ok)return false;const payload=await r.json(),t=payload?.data;
  if(t?.status!=="success"||t.reference!==reference||t.currency!=="NGN"||t.amount!==payment.amountKobo||t.amount!==payment.booking.totalKobo)return false;
+ if(payment.booking.status!=="HELD"||!payment.booking.holdExpiresAt||payment.booking.holdExpiresAt<=new Date()){await db.payment.update({where:{id:payment.id},data:{status:"needs_review"}});return false;}
  const result=await db.$transaction(async tx=>{
   await tx.payment.updateMany({where:{id:payment.id,status:{not:"success"}},data:{status:"success",verifiedAt:new Date()}});
   const changed=await tx.booking.updateMany({where:{id:payment.bookingId,status:"HELD"},data:{status:"PAID",holdExpiresAt:null}});
