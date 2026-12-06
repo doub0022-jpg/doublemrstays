@@ -48,7 +48,7 @@ export function parseSearch(input:string,now:Date):ParsedSearch{
  else if(/\b(car|cars|vehicle|sedan|suv|chauffeur|rental|drive)\b/.test(lower))result.type="cars";
  else if(/\b(yacht|yachts|boat|cruise|lagoon)\b/.test(lower))result.type="yachts";
  else if(/\b(experience|experiences|chef|dining|tour|event)\b/.test(lower))result.type="experiences";
- const bed=lower.match(/\b(\d+)\s*[- ]?bed(?:room)?s?\b/);if(bed)result.bedrooms=Number(bed[1]);
+ const bed=lower.match(/\b(\d+)\s*[- ]?bed(?:room)?s?\b/);if(bed){result.bedrooms=Number(bed[1]);if(!result.type)result.type="stays";}
  const guests=lower.match(/\bfor\s+(\d+)(?:\s*(?:guests?|people|persons?|pax))?\b|\bwith\s+(\d+)\s*(?:guests?|people|persons?|pax)\b|\b(\d+)\s*guests?\b/);if(guests)result.guests=Number(guests[1]??guests[2]??guests[3]);
  const price=parsePrice(text);if(price!==undefined&&/(?:under|below|max(?:imum)?|budget|less\s+than|₦|\bN\s*\d|\bnaira\s*\d|\b\d+\s*[km]\s*(?:naira)?)/i.test(text))result.maxPrice=price;
  result.location=fuzzyLocation(text);for(const [label,pattern]of AMENITIES)if(pattern.test(text))result.amenities.push(label);
