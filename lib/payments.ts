@@ -1,7 +1,9 @@
 import { createHmac,timingSafeEqual,randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { sendBookingConfirmed } from "@/lib/booking-email";
-const paystackMode=()=>process.env.PAYSTACK_MODE==="live"?"live":"test";\nconst paystackSecretIsValid=()=>!!process.env.PAYSTACK_SECRET_KEY&&process.env.PAYSTACK_SECRET_KEY.startsWith(paystackMode()==="live"?"sk_live_":"sk_test_");\nexport const paymentsEnabled=()=>process.env.NEXT_PUBLIC_DEMO_MODE==="false"&&paystackSecretIsValid();
+const paystackMode=()=>process.env.PAYSTACK_MODE==="live"?"live":"test";
+const paystackSecretIsValid=()=>!!process.env.PAYSTACK_SECRET_KEY&&process.env.PAYSTACK_SECRET_KEY.startsWith(paystackMode()==="live"?"sk_live_":"sk_test_");
+export const paymentsEnabled=()=>process.env.NEXT_PUBLIC_DEMO_MODE==="false"&&paystackSecretIsValid();
 export function validPaystackSignature(raw:string,signature:string|null){if(!signature||!process.env.PAYSTACK_SECRET_KEY)return false;const expected=createHmac("sha512",process.env.PAYSTACK_SECRET_KEY).update(raw).digest();let supplied:Buffer;try{supplied=Buffer.from(signature,"hex");}catch{return false;}return expected.length===supplied.length&&timingSafeEqual(expected,supplied);}
 export async function initializePaystack(bookingId:string){
  const booking=await db.booking.findUnique({where:{id:bookingId}});
