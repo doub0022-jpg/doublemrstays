@@ -1,4 +1,4 @@
-import { CANCELLATION_POLICIES } from "@/content/business";
+import { CANCELLATION_POLICIES } from "../content/business";
 export type CancellationPolicy = keyof typeof CANCELLATION_POLICIES;
 /** Pure calculation; policy windows/rates remain intentionally unconfigured until business approval. */
 export function calculateRefund(input: { paidKobo: number; cancelledAt: Date; checkInAt: Date; policy: CancellationPolicy; refundBasisPoints?: number; retainedFeeKobo?: number }) {
