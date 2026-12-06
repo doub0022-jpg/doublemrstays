@@ -1,0 +1,2 @@
+import{notFound}from"next/navigation";import{db}from"@/lib/db";import GuideForm from"@/components/GuideForm";import{requireModule}from"@/lib/auth";
+export default async function EditGuide({params}:{params:Promise<{id:string}>}){await requireModule("guides");const{id}=await params;const guide=await db.guide.findUnique({where:{id}});if(!guide)notFound();return <section><p className="eyebrow">EDITORIAL</p><h1 className="mb-6 mt-2 font-display text-4xl">Edit guide</h1><GuideForm guide={guide}/></section>}
