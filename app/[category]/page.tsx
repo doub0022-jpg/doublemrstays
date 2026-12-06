@@ -5,7 +5,7 @@ import SearchPanel from "@/components/SearchPanel";
 import { getListings } from "@/lib/listings";
 import { search } from "@/lib/search";
 import type { Category } from "@/lib/types";
-const CATS = ["stays", "mobility", "cruises", "experiences"];
+const CATS = ["stays", "cars", "yachts", "experiences", "mobility", "cruises"];
 export default async function CategoryPage({ params, searchParams }: { params: Promise<{ category: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { category } = await params; const sp = await searchParams;
   if (!CATS.includes(category)) notFound();
@@ -13,7 +13,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const { matches, alternatives } = search(await getListings(), { category: category as Category, destination: sp.destination, guests: num(sp.guests), budget: num(sp.budget), type: sp.type });
   return (
     <main className="bg-ivory pb-24 pt-32">
-      <div className="bg-emerald-deep pb-16 pt-24 text-center text-ivory"><h1 className="text-5xl capitalize">{category}</h1></div>
+      <div className="bg-emerald-deep pb-16 pt-24 text-center text-ivory"><h1 className="text-5xl capitalize">{category === "mobility" ? "Cars" : category === "cruises" ? "Yachts" : category}</h1></div>
       <div className="-mt-8 px-6"><SearchPanel initial={category} values={sp} /></div>
       <div className="mx-auto max-w-7xl px-6 pt-12">
         <p className="mb-6 text-sm text-charcoal/70">{process.env.DATABASE_URL ? "Verified listings." : "Showing demonstration content only. No listing here is a verified offer."}</p>
