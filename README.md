@@ -22,6 +22,7 @@ Open `http://localhost:3000`.
 - Admin dashboard for listings, bookings, enquiries, customers and destinations.
 - Paystack checkout for a 30% deposit followed by the outstanding balance; payment status is verified server-side against Paystack, with signed webhooks and duplicate-event handling.
 - Saved collection, comparison of up to three listings and a trip-planning scratchpad. These three tools store their data locally on the current device and do not sync between devices.
+- Consent-based newsletter subscriptions with an unsubscribe flow and an admin subscriber view.
 - Concierge and VIP enquiry pages. Enquiries are validated and persisted before optional email notification.
 - Demo-mode indexing safeguards, production sitemap, responsive layout and reduced-motion support.
 
