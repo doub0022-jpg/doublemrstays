@@ -8,7 +8,7 @@ export default function Header() {
         <nav aria-label="Main" className="hidden items-center gap-6 text-sm xl:flex">
           {NAV.slice(1).map(([l, h]) => <Link key={h} href={h} className="hover:text-gold">{l}</Link>)}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3">\n          <Link href="/search" className="hidden text-sm underline-offset-4 hover:underline sm:inline">Search</Link>
           <Link href="/concierge" className="btn-gold">Book / Enquire</Link>
           <details className="relative xl:hidden">
             <summary className="btn-ghost list-none" aria-label="Menu">Menu</summary>
