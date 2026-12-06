@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { SITE } from "@/lib/config";
+import {enforceRateLimit,sameOriginPost,rateLimitResponse} from "@/lib/rate-limit";
 // Requires RESEND_API_KEY and ENQUIRY_FROM (a verified sender) in .env. Never exposed to the browser.
 const hits = new Map<string, number[]>(); // in-memory limiter: use Upstash/Redis if you run several server instances
 export async function POST(req: Request) {
+  if(!sameOriginPost(req))return NextResponse.json({error:"Cross-origin request rejected."},{status:403});\n  const rate=await enforceRateLimit(req,"enquiry-create",5);if(!rate.allowed)return rateLimitResponse(rate);\n
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown", now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 600_000);
   if (recent.length >= 5) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
