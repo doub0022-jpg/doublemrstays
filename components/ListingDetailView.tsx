@@ -5,6 +5,7 @@ import ListingGallery from "@/components/ListingGallery";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 import ListingDetailActions from "@/components/ListingDetailActions";
 import ListingCard from "@/components/ListingCard";
+import WishlistButton from "@/components/WishlistButton";
 
 const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 const stringValue = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value) : "";
@@ -75,7 +76,7 @@ export default function ListingDetailView({ data, category }: { data: ListingDet
       <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
           <p className="eyebrow">{l.type} · {l.location}</p>
-          <h1 className="mt-3 max-w-4xl font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl lg:text-7xl">{l.title}</h1>
+          <div className="mt-3 flex items-start justify-between gap-4"><h1 className="max-w-4xl font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl lg:text-7xl">{l.title}</h1><div className="relative h-11 w-11 shrink-0"><WishlistButton listingId={l.id} title={l.title} /></div></div>
           <p className="mt-4 flex items-center gap-2 text-sm text-slate"><span aria-hidden="true">⌖</span>{l.location}</p>
           <div className="mt-7 grid grid-cols-2 gap-4 border-y border-dune py-5 sm:grid-cols-4">
             {facts.map((fact) => <div key={fact.label} className="flex items-start gap-2"><FactIcon kind={fact.icon} /><span className="text-xs leading-5 text-ink">{fact.label}</span></div>)}
