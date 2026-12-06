@@ -12,10 +12,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getListingDetail(category, slug);
   if (!data) return {};
   const { listing } = data;
+  const canonicalCategory = category === "mobility" ? "cars" : category === "cruises" ? "yachts" : category;
+  const canonical = `/${canonicalCategory}/${slug}`;
   return {
     title: `${listing.title} | DOUBLEMRSTAYS`,
     description: listing.description,
-    openGraph: { title: listing.title, description: listing.description, type: "website" },
+    alternates: { canonical },
+    openGraph: {
+      title: listing.title,
+      description: listing.description,
+      type: "website",
+      images: listing.images[0] ? [{ url: listing.images[0], alt: listing.title }] : [],
+    },
+    twitter: { card: listing.images[0] ? "summary_large_image" : "summary", title: listing.title, description: listing.description },
   };
 }
 
