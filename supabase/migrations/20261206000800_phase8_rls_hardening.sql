@@ -15,3 +15,5 @@ REVOKE ALL ON TABLE public."Review" FROM anon, authenticated;
 DROP POLICY IF EXISTS "Public can read approved reviews" ON public."Review";
 CREATE POLICY "Public can read approved reviews" ON public."Review"
  FOR SELECT TO anon, authenticated USING (approved=true);
+
+GRANT SELECT ON TABLE public."Review" TO anon, authenticated;
