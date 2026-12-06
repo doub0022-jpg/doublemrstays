@@ -5,7 +5,7 @@ export default function Header() {
   <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-6">
    <Link href="/" aria-label="DOUBLEMRSTAYS home" className="font-serif text-lg tracking-[.18em] sm:text-xl">DOUBLEMRSTAYS</Link>
    <nav aria-label="Main navigation" className="hidden items-center gap-5 text-xs tracking-wide xl:flex">
-    {NAV.slice(1).map(([label,href])=><Link key={href} href={href} className="transition-colors hover:text-[#D5BC8C]">{label}</Link>)}
+    {NAV.slice(1,6).map(([label,href])=><Link key={href} href={href} className="transition-colors hover:text-[#D5BC8C]">{label}</Link>)}
    </nav>
    <div className="flex items-center gap-3">
     <Link href="/concierge" className="inline-flex min-h-11 items-center bg-[#C5A46D] px-4 text-[10px] font-semibold uppercase tracking-wider text-[#242424] transition-colors hover:bg-[#E0C99D] sm:px-5">Book / Enquire</Link>
