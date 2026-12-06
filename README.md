@@ -25,6 +25,7 @@ Open `http://localhost:3000`.
 - Consent-based newsletter subscriptions with an unsubscribe flow and an admin subscriber view.
 - Concierge and VIP enquiry pages. Enquiries are validated and persisted before optional email notification.
 - Demo-mode indexing safeguards, production sitemap, responsive layout and reduced-motion support.
+- Playwright smoke tests for homepage navigation, saved items, comparison, trip planning and mobile overflow.
 
 ## Demo-mode safeguards
 
@@ -40,6 +41,8 @@ Generate the Prisma client and apply the schema:
 npx prisma generate
 npx prisma db push
 npm test
+npx playwright install chromium
+npm run test:e2e
 npm run build
 ```
 
