@@ -1,16 +1,12 @@
 import { NextResponse } from "next/server";
 import { getCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { isAvailable, newReference } from "@/lib/booking";
-export async function POST(req: Request) {
-  const c = await getCustomer(); if (!c) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  const b = await req.json().catch(() => null);
-  const start = new Date(b?.start), end = new Date(b?.end), guests = Number(b?.guests);
-  if (!b?.listingId || isNaN(+start) || isNaN(+end) || end <= start || start < new Date() || !Number.isInteger(guests) || !(guests > 0)) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  const listing = await db.listing.findFirst({ where: { id: b.listingId, verified: true } });
-  if (!listing || guests > listing.capacity) return NextResponse.json({ error: "Listing unavailable" }, { status: 404 });
-  // Soft check only: the request is stored as REQUESTED and an administrator verifies availability before approving.
-  const looksFree = await isAvailable(listing.id, start, end);
-  const booking = await db.booking.create({ data: { reference: newReference(), customerId: c.id, listingId: listing.id, start, end, guests, notes: b.notes ? String(b.notes).slice(0, 1000) : null } });
-  return NextResponse.json({ reference: booking.reference, status: booking.status, looksFree });
+import { quoteListing } from "@/lib/pricing";
+import { createBookingHold } from "@/lib/booking";
+export async function POST(req:Request){
+ const b=await req.json().catch(()=>null);const start=new Date(b?.start),end=new Date(b?.end),guests=Number(b?.guests);
+ if(!b?.listingId||!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start||!Number.isInteger(guests)||guests<1||typeof b?.name!=="string"||!b.name.trim()||typeof b?.email!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)||typeof b?.phone!=="string"||!b.phone.trim())return NextResponse.json({error:"Please complete valid dates and contact details."},{status:400});
+ const listing=await db.listing.findFirst({where:{id:b.listingId,verified:true}});if(!listing||guests>listing.capacity)return NextResponse.json({error:"This listing is not available for checkout."},{status:404});
+ try{const {quote}=await quoteListing(listing.id,start,end,Array.isArray(b.addOns)?b.addOns:[]);const customer=await getCustomer();const booking=await createBookingHold({listingId:listing.id,start,end,guests,guestName:b.name.trim().slice(0,120),guestEmail:b.email.trim().toLowerCase(),guestPhone:b.phone.trim().slice(0,40),customerId:customer?.id,quote,totalKobo:quote.totalKobo,policy:["flexible","moderate","strict"].includes(b.policy)?b.policy:"moderate"});return NextResponse.json({bookingId:booking.id,reference:booking.reference,status:booking.status,expiresAt:booking.holdExpiresAt,totalKobo:booking.totalKobo});}
+ catch(e){const message=e instanceof Error?e.message:"Unable to reserve dates";return NextResponse.json({error:message==="DATES_UNAVAILABLE"?"Those dates are no longer available.":message},{status:409});}
 }
