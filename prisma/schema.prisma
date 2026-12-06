@@ -111,6 +111,7 @@ model Payment {
   kind        String
   checkoutUrl String?
   verifiedAt  DateTime?
+  createdAt   DateTime @default(now())
 
   booking     Booking  @relation(fields: [bookingId], references: [id])
 }
