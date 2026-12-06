@@ -64,3 +64,13 @@ Create and verify the real inventory, set up Resend with a verified sender, test
 - Security headers, enquiry rate limiting and honeypot
 
 A booking request is not a confirmed reservation. Availability must be checked and approved by an administrator.
+
+
+## Implementation notes
+
+- The homepage and shared design system are editorial and responsive; the existing category search, listing detail, account, admin and enquiry flows remain in place.
+- Demo mode is the safe default. It disables indexing and prevents the booking API from accepting live booking requests.
+- Payment verification uses the server-side Paystack transaction record and checks currency, amount, booking reference and payment type. Repeated verified webhooks are handled idempotently.
+- Set `NEXT_PUBLIC_SITE_URL` to the real canonical HTTPS origin before production so the sitemap and metadata use the correct domain.
+- The legal pages currently contain review drafts, not final legal advice or approved customer terms. Complete them for the actual operating jurisdictions before launch.
+- A GitHub Actions workflow runs the automated unit tests and production build on pushes and pull requests.
