@@ -4,7 +4,7 @@ import { listingSlug } from "@/lib/slug";
 const paths=["/","/stays","/cars","/yachts","/experiences","/destinations","/concierge","/membership","/lagos-edit","/about","/contact","/legal/terms","/legal/privacy","/legal/cancellation","/legal/cookies","/legal/faq"];
 const categoryPath:Record<string,string>={STAYS:"stays",MOBILITY:"cars",CRUISES:"yachts",EXPERIENCES:"experiences"};
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
- const base=(process.env.NEXT_PUBLIC_APP_URL||"https://www.example.com").replace(/\/$/,"");
+ const base=(process.env.NEXT_PUBLIC_APP_URL||process.env.NEXT_PUBLIC_SITE_URL||"https://doublemrstays.vercel.app").replace(/\/$/,"");
  const now=new Date();
  const entries:MetadataRoute.Sitemap=paths.map(path=>({url:`${base}${path}`,lastModified:now,changeFrequency:path==="/"?"weekly":"monthly",priority:path==="/"?1:0.6}));
  if(!process.env.DATABASE_URL)return entries;
