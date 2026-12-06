@@ -125,6 +125,8 @@ model Payment {
   amountKobo  Int
   kind        String
   verifiedAt  DateTime?
+  status      String   @default("pending")
+  receiptUrl  String?
 
   booking     Booking  @relation(fields: [bookingId], references: [id])
 }
