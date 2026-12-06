@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCustomer } from "@/lib/auth";
 import WishlistSync from "@/components/WishlistSync";
+import { logout } from "@/app/login/actions";
 
 const links = [
   ["/account", "Overview"], ["/account/bookings", "Bookings"],
@@ -19,6 +20,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         <nav aria-label="Account navigation" className="mt-6 flex gap-2 overflow-x-auto pb-1">
           {links.map(([href, label]) => <Link key={href} href={href} className="shrink-0 rounded-full border border-dune bg-white px-4 py-2 text-xs font-semibold text-lagoon hover:bg-sand">{label}</Link>)}
         </nav>
+        <form action={logout} className="mt-3 flex justify-end"><button className="text-xs font-semibold text-slate underline underline-offset-4">Sign out</button></form>
       </div>
       {children}
     </div>
