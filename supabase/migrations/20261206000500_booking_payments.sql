@@ -33,5 +33,6 @@ CREATE INDEX IF NOT EXISTS booking_hold_expiry_idx ON public."Booking" ("holdExp
 ALTER TABLE public.payment_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payment_events FROM anon, authenticated;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read checkout settings" ON public.site_settings;
 CREATE POLICY "Public can read checkout settings" ON public.site_settings FOR SELECT TO anon, authenticated USING (key='checkout');
 -- Only the server's privileged database connection may mutate site_settings/payment_events.
