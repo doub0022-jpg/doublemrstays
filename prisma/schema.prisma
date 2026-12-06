@@ -208,7 +208,7 @@ model Guide {
 model AdminMembership {
   id         String    @id @default(cuid())
   authUserId String    @unique @db.Uuid
-  role       AdminRole
+  role       String
   active     Boolean   @default(true)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -219,7 +219,7 @@ model AuditLog {
   id              String   @id @default(cuid())
   actorAuthUserId String   @db.Uuid
   actorEmail      String
-  actorRole       AdminRole
+  actorRole       String
   action          String
   entity          String
   entityId        String?
