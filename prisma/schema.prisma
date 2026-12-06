@@ -21,6 +21,9 @@ enum Role {
 }
 
 enum BookingStatus {
+  PENDING
+  HELD
+  REFUNDED
   REQUESTED
   INFO_NEEDED
   APPROVED
@@ -93,7 +96,14 @@ model Booking {
   id         String        @id @default(cuid())
   reference  String        @unique
   status     BookingStatus @default(REQUESTED)
-  customerId String
+  customerId String?
+  guestName  String?
+  guestEmail String?
+  guestPhone String?
+  holdExpiresAt DateTime?
+  quote      Json?
+  policy     String @default("moderate")
+  updatedAt  DateTime @updatedAt
   listingId  String
   start      DateTime
   end        DateTime
@@ -102,7 +112,7 @@ model Booking {
   totalKobo  Int?
   createdAt  DateTime      @default(now())
 
-  customer   Customer      @relation(fields: [customerId], references: [id])
+  customer   Customer?     @relation(fields: [customerId], references: [id])
   listing    Listing       @relation(fields: [listingId], references: [id])
   payments   Payment[]
 }
