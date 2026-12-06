@@ -9,6 +9,16 @@ h1,h2,h3 { font-family: var(--font-serif), Georgia, serif; font-weight: 400; }
 a { text-decoration: none; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #C5A46D; outline-offset: 3px; }
 ::selection { background: #C5A46D; color: #242424; }
+@layer components {
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center px-6 text-sm font-medium tracking-wide transition-colors duration-200 cursor-pointer; }
+  .btn-gold { @apply btn bg-gold text-charcoal hover:bg-gold-dark hover:text-ivory; }
+  .btn-ghost { @apply btn border border-charcoal/30 text-charcoal hover:bg-charcoal hover:text-ivory; }
+  .btn-dark { @apply btn text-ivory; background: #173D32; }
+  .btn-dark:hover { background: #245847; }
+  .field { @apply min-h-[44px] w-full border border-charcoal/20 bg-white px-3 text-sm; }
+  .label { @apply mb-1 block text-xs uppercase tracking-widest text-charcoal/70; }
+}
+
 .eyebrow { display: block; color: #8A7045; font-size: 10px; font-weight: 600; letter-spacing: .22em; line-height: 1.6; text-transform: uppercase; }
 .eyebrow-light { color: #D5BC8C; }
 .home-hero { position: relative; display: flex; min-height: 720px; min-height: min(850px, 94svh); align-items: center; overflow: hidden; background: #173D32; color: #F8F6F0; }
