@@ -9,6 +9,7 @@ export async function createBookingHold(input:{listingId:string;start:Date;end:D
   await tx.booking.updateMany({where:{listingId:input.listingId,status:"HELD",holdExpiresAt:{lte:new Date()}},data:{status:"CANCELLED",holdExpiresAt:null}});
   const blocked=await tx.availabilityBlock.count({where:{listingId:input.listingId,start:{lt:input.end},end:{gt:input.start}}});
   if(blocked)throw new Error("DATES_UNAVAILABLE");
-  return tx.booking.create({data:{reference:newReference(),status:"HELD",customerId:input.customerId??null,guestName:input.guestName,guestEmail:input.guestEmail,guestPhone:input.guestPhone,listingId:input.listingId,start:input.start,end:input.end,guests:input.guests,totalKobo:input.totalKobo,quote:input.quote as Prisma.InputJsonValue,policy:input.policy,holdExpiresAt:expiresAt}});
+  const pending=await tx.booking.create({data:{reference:newReference(),status:"PENDING",customerId:input.customerId??null,guestName:input.guestName,guestEmail:input.guestEmail,guestPhone:input.guestPhone,listingId:input.listingId,start:input.start,end:input.end,guests:input.guests,totalKobo:input.totalKobo,quote:input.quote as Prisma.InputJsonValue,policy:input.policy,holdExpiresAt:expiresAt}});
+  return tx.booking.update({where:{id:pending.id},data:{status:"HELD"}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
