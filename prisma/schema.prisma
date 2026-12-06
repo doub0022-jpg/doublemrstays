@@ -109,6 +109,7 @@ model Payment {
   providerRef String   @unique
   amountKobo  Int
   kind        String
+  checkoutUrl String?
   verifiedAt  DateTime?
 
   booking     Booking  @relation(fields: [bookingId], references: [id])
