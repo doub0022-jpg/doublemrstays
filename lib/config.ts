@@ -5,7 +5,7 @@ export const SITE = {
   whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "",
 };
 export const NAV = [
-  ["Home", "/"], ["Stays", "/stays"], ["Mobility", "/mobility"], ["Cruises", "/cruises"],
+  ["Home", "/"], ["Stays", "/stays"], ["Cars", "/cars"], ["Yachts", "/yachts"],
   ["Experiences", "/experiences"], ["Destinations", "/destinations"], ["Concierge", "/concierge"],
   ["About Us", "/about"], ["Contact", "/contact"],
 ] as const;
