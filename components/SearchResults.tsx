@@ -44,7 +44,7 @@ export default function SearchResults({items,initialQuery="",category,resolvedLo
  function clear(){setLocation("");setPrice("");setBeds("");setGuests("");setAmenities([]);setVibes([]);setInstant(false);setActiveCategory(category??"");}
  useEffect(()=>{
   const p=new URLSearchParams();if(query.trim())p.set("q",query.trim());if(location)p.set("location",location);if(price)p.set("maxPrice",price);if(beds)p.set("bedrooms",beds);if(guests)p.set("guests",guests);if(activeCategory)p.set("category",activeCategory);amenities.forEach(x=>p.append("amenity",x));vibes.forEach(x=>p.append("vibe",x));if(instant)p.set("instantBook","true");if(sort!=="recommended")p.set("sort",sort);
-  const next=p.toString();router.replace(next?"/search?"+next:"/search",{scroll:false});
+  const next=p.toString();const base=category?"/"+category:"/search";router.replace(next?base+"?"+next:base,{scroll:false});
  },[query,location,price,beds,guests,activeCategory,amenities,vibes,instant,sort,router]);
  const filters=<div className="space-y-5">
   <label className="block text-sm">Location<input className="field mt-1" value={location} onChange={e=>setLocation(e.target.value)} placeholder="Lekki, Lagos"/></label>
