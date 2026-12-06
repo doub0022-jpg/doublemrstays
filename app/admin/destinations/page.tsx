@@ -1,9 +1,1 @@
-import { db } from "@/lib/db";
-import { addDestination } from "../actions";
-export default async function Destinations() {
-  const rows = await db.destination.findMany({ orderBy: { name: "asc" } });
-  return (<div><h1 className="mb-6 text-3xl">Destinations</h1>
-    <form action={addDestination} className="mb-8 grid max-w-xl gap-3"><div><label className="label" htmlFor="name">Name</label><input id="name" name="name" required className="field" /></div>
-      <div><label className="label" htmlFor="intro">Short introduction</label><textarea id="intro" name="intro" rows={3} className="field py-2" /></div><button className="btn-dark">Add or update</button></form>
-    <ul className="text-sm">{rows.map((d) => <li key={d.id} className="py-1">{d.name}</li>)}</ul></div>);
-}
+import{db}from"@/lib/db";import{addDestination}from"../actions";import{requireModule}from"@/lib/auth";export default async function Destinations(){await requireModule("listings");const rows=await db.destination.findMany({orderBy:{name:"asc"}});return <section><h1 className="font-display text-4xl">Destinations</h1><form action={addDestination} className="mt-5 grid max-w-xl gap-3 rounded-xl border border-dune bg-pearl p-5"><label className="text-xs text-slate">Name<input name="name" required className="field mt-1"/></label><label className="text-xs text-slate">Introduction<textarea name="intro" rows={3} className="field mt-1"/></label><button className="btn btn-dark">Save destination</button></form><ul className="mt-5 text-sm">{rows.map(d=><li key={d.id} className="py-2">{d.name}</li>)}</ul></section>}
