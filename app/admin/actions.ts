@@ -1,56 +1,31 @@
 "use server";
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isAvailable } from "@/lib/booking";
-import { TRANSITIONS } from "@/lib/transitions";
-import type { BookingStatus, Category } from "@prisma/client";
-const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-export async function saveListing(fd: FormData) {
-  await requireAdmin();
-  const id = s(fd, "id");
-  const dest = await db.destination.upsert({ where: { name: s(fd, "destination") }, update: {}, create: { name: s(fd, "destination") } });
-  const sb = await supabaseServer(); const urls: string[] = [];
-  for (const f of fd.getAll("photos")) {
-    if (!(f instanceof File) || f.size === 0 || !f.type.startsWith("image/") || f.size > 5_000_000) continue;
-    const path = `${crypto.randomUUID()}.${f.type.split("/")[1]}`;
-    const { error } = await sb.storage.from("listings").upload(path, f, { contentType: f.type });
-    if (!error) urls.push(sb.storage.from("listings").getPublicUrl(path).data.publicUrl);
-  }
-  const data = { category: s(fd, "category") as Category, title: s(fd, "title"), type: s(fd, "type"), description: s(fd, "description"),
-    priceKobo: Math.round(Number(s(fd, "price")) * 100), unit: s(fd, "unit"), capacity: Number(s(fd, "capacity")), bedrooms: s(fd, "bedrooms") ? Number(s(fd, "bedrooms")) : null,
-    features: s(fd, "features").split(",").map((x) => x.trim()).filter(Boolean), verified: fd.get("verified") === "on", destinationId: dest.id };
-  if (id) { const old = await db.listing.findUniqueOrThrow({ where: { id } }); await db.listing.update({ where: { id }, data: { ...data, images: [...old.images, ...urls] } }); }
-  else await db.listing.create({ data: { ...data, images: urls } });
-  revalidatePath("/", "layout"); redirect("/admin/listings");
+import {redirect} from "next/navigation";import{revalidatePath}from"next/cache";
+import{requireRole,type AdminRole}from"@/lib/auth";import{db}from"@/lib/db";import{isAvailable}from"@/lib/booking";import{TRANSITIONS}from"@/lib/transitions";import{supabaseAdmin}from"@/lib/supabase/admin";import type{BookingStatus,Category}from"@prisma/client";
+const s=(fd:FormData,k:string)=>String(fd.get(k)??"").trim();
+async function audit(context:{user:{id:string;email?:string};membership:{role:AdminRole}},action:string,entity:string,entityId:string|null,metadata:Record<string,unknown>={}){
+ await db.auditLog.create({data:{actorAuthUserId:context.user.id,actorEmail:context.user.email??"unknown",actorRole:context.membership.role,action,entity,entityId,metadata:JSON.parse(JSON.stringify(metadata))}});
 }
-export async function deleteListing(fd: FormData) {
-  await requireAdmin(); const id = s(fd, "id");
-  if ((await db.booking.count({ where: { listingId: id } })) > 0) return; // keep history: unverify instead of deleting
-  await db.availabilityBlock.deleteMany({ where: { listingId: id } }); await db.listing.delete({ where: { id } }); revalidatePath("/admin/listings");
+const ownerManager=["owner","manager"] as const;
+export async function saveListing(fd:FormData){
+ const ctx=await requireRole(...ownerManager);const id=s(fd,"id");const title=s(fd,"title");const price=Number(s(fd,"price"));const capacity=Number(s(fd,"capacity"));
+ if(!title||!Number.isFinite(price)||price<0||!Number.isInteger(capacity)||capacity<1)throw new Error("Enter a valid listing name, price and capacity.");
+ const category=s(fd,"category");if(!["STAYS","MOBILITY","CRUISES","EXPERIENCES"].includes(category))throw new Error("Invalid listing category.");
+ const dest=await db.destination.upsert({where:{name:s(fd,"destination")},update:{},create:{name:s(fd,"destination")}});
+ const sb=supabaseAdmin();const urls:string[]=[];
+ for(const f of fd.getAll("photos")){if(!(f instanceof File)||f.size===0)continue;if(!["image/jpeg","image/png","image/webp","image/avif"].includes(f.type)||f.size>5_000_000)throw new Error("Images must be JPG, PNG, WebP or AVIF and no larger than 5 MB.");
+ const ext=f.type.split("/")[1];const path=`${crypto.randomUUID()}.${ext}`;const{error}=await sb.storage.from("listings").upload(path,f,{contentType:f.type,upsert:false});if(error)throw new Error("Image upload failed: "+error.message);urls.push(sb.storage.from("listings").getPublicUrl(path).data.publicUrl);}
+ const data={category:category as Category,title,type:s(fd,"type"),description:s(fd,"description"),priceKobo:Math.round(price*100),unit:s(fd,"unit")||"night",capacity,bedrooms:s(fd,"bedrooms")?Number(s(fd,"bedrooms")):null,features:s(fd,"features").split(",").map(x=>x.trim()).filter(Boolean),verified:fd.get("verified")==="on",destinationId:dest.id};
+ let saved;if(id){const old=await db.listing.findUniqueOrThrow({where:{id}});saved=await db.listing.update({where:{id},data:{...data,images:[...old.images,...urls]}});}else saved=await db.listing.create({data:{...data,images:urls}});
+ await audit(ctx,id?"listing.updated":"listing.created","listing",saved.id,{title:saved.title,uploadedImages:urls.length,priceKobo:saved.priceKobo});revalidatePath("/","layout");revalidatePath("/admin/listings");if(id)redirect("/admin/listings/"+id);redirect("/admin/listings");
 }
-export async function blockDates(fd: FormData) {
-  await requireAdmin();
-  await db.availabilityBlock.create({ data: { listingId: s(fd, "id"), start: new Date(s(fd, "start")), end: new Date(s(fd, "end")), reason: s(fd, "reason") || null } });
-  revalidatePath("/admin/listings");
-}
-export async function setBookingStatus(fd: FormData) {
-  await requireAdmin();
-  const b = await db.booking.findUniqueOrThrow({ where: { id: s(fd, "id") } }); const next = s(fd, "status") as BookingStatus;
-  if (!TRANSITIONS[b.status].includes(next)) return;
-  const total = s(fd, "total") ? Math.round(Number(s(fd, "total")) * 100) : b.totalKobo;
-  if (next === "APPROVED") { if (!total || !(await isAvailable(b.listingId, b.start, b.end))) return; } // price required, dates must be free
-  await db.booking.update({ where: { id: b.id }, data: { status: next, totalKobo: total } });
-  revalidatePath("/admin/bookings");
-}
-export async function addDestination(fd: FormData) {
-  await requireAdmin(); const name = s(fd, "name"); if (!name) return;
-  await db.destination.upsert({ where: { name }, update: { intro: s(fd, "intro") || null }, create: { name, intro: s(fd, "intro") || null } }); revalidatePath("/admin/destinations");
-}
-
-export async function setConciergeStatus(fd:FormData){
- await requireAdmin();const id=s(fd,"id"),status=s(fd,"status");if(!["new","in_progress","quoted","confirmed","completed"].includes(status))return;
- await db.conciergeRequest.update({where:{id},data:{status}});revalidatePath("/admin/concierge");
-}
+export async function deleteListing(fd:FormData){const ctx=await requireRole(...ownerManager);const id=s(fd,"id");const b=await db.booking.count({where:{listingId:id}});if(b)throw new Error("This listing has booking history. Hide it instead of deleting it.");const row=await db.listing.findUniqueOrThrow({where:{id}});await db.availabilityBlock.deleteMany({where:{listingId:id}});await db.listing.delete({where:{id}});await audit(ctx,"listing.deleted","listing",id,{title:row.title});revalidatePath("/admin/listings");}
+export async function moveListingImage(fd:FormData){const ctx=await requireRole(...ownerManager);const id=s(fd,"id");const index=Number(s(fd,"index"));const direction=s(fd,"direction");const row=await db.listing.findUniqueOrThrow({where:{id}});const images=[...row.images];const target=index+(direction==="up"?-1:1);if(!Number.isInteger(index)||target<0||target>=images.length)return;[images[index],images[target]]=[images[target],images[index]];await db.listing.update({where:{id},data:{images}});await audit(ctx,"listing.image_reordered","listing",id,{from:index,to:target});revalidatePath("/admin/listings/"+id);}
+export async function removeListingImage(fd:FormData){const ctx=await requireRole(...ownerManager);const id=s(fd,"id");const index=Number(s(fd,"index"));const row=await db.listing.findUniqueOrThrow({where:{id}});if(!Number.isInteger(index)||index<0||index>=row.images.length)return;const url=row.images[index];await db.listing.update({where:{id},data:{images:row.images.filter((_,i)=>i!==index)}});await audit(ctx,"listing.image_removed","listing",id,{index});try{const objectPath=new URL(url).pathname.split("/storage/v1/object/public/listings/")[1];if(objectPath)await supabaseAdmin().storage.from("listings").remove([decodeURIComponent(objectPath)]);}catch{}revalidatePath("/admin/listings/"+id);}
+export async function blockDates(fd:FormData){const ctx=await requireRole(...ownerManager);const id=s(fd,"id");const start=new Date(s(fd,"start"));const end=new Date(s(fd,"end"));if(!id||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start)throw new Error("Choose a valid date range.");const block=await db.availabilityBlock.create({data:{listingId:id,start,end,reason:s(fd,"reason")||null}});await audit(ctx,"availability.blocked","availability",block.id,{listingId:id,start:start.toISOString(),end:end.toISOString(),reason:block.reason});revalidatePath("/admin/availability");revalidatePath("/admin/listings/"+id);}
+export async function removeAvailabilityBlock(fd:FormData){const ctx=await requireRole(...ownerManager);const id=s(fd,"id");const block=await db.availabilityBlock.findUniqueOrThrow({where:{id}});await db.availabilityBlock.delete({where:{id}});await audit(ctx,"availability.unblocked","availability",id,{listingId:block.listingId});revalidatePath("/admin/availability");revalidatePath("/admin/listings/"+block.listingId);}
+export async function setBookingStatus(fd:FormData){const ctx=await requireRole("owner","manager","concierge");const b=await db.booking.findUniqueOrThrow({where:{id:s(fd,"id")}});const next=s(fd,"status") as BookingStatus;if(!TRANSITIONS[b.status].includes(next))return;const total=s(fd,"total")?Math.round(Number(s(fd,"total"))*100):b.totalKobo;if(next==="APPROVED"&&(!total||!(await isAvailable(b.listingId,b.start,b.end))))return;await db.booking.update({where:{id:b.id},data:{status:next,totalKobo:total}});await audit(ctx,"booking.status_changed","booking",b.id,{from:b.status,to:next,totalKobo:total});revalidatePath("/admin/bookings");}
+export async function setConciergeStatus(fd:FormData){const ctx=await requireRole("owner","manager","concierge");const id=s(fd,"id");const status=s(fd,"status");if(!["new","in_progress","quoted","confirmed","completed"].includes(status))return;const notes=s(fd,"internalNotes").slice(0,5000);const old=await db.conciergeRequest.findUniqueOrThrow({where:{id}});await db.conciergeRequest.update({where:{id},data:{status,internalNotes:notes||null}});await audit(ctx,"concierge.updated","concierge_request",id,{from:old.status,to:status,notesChanged:notes!== (old.internalNotes??"")});revalidatePath("/admin/concierge");}
+export async function saveGuide(fd:FormData){const ctx=await requireRole("owner","manager","editor");const id=s(fd,"id");const slug=s(fd,"slug").toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");const title=s(fd,"title");const body=s(fd,"body");if(!slug||!title||!body)throw new Error("A guide needs a title, URL slug and body.");const data={slug,title,excerpt:s(fd,"excerpt"),category:s(fd,"category")||"CITY GUIDE",heroImage:s(fd,"heroImage")||null,body,destination:s(fd,"destination")||"Lagos",published:fd.get("published")==="on",publishedAt:fd.get("published")==="on"?new Date():null};const guide=id?await db.guide.update({where:{id},data}):await db.guide.create({data});await audit(ctx,id?"guide.updated":"guide.created","guide",guide.id,{slug,published:guide.published});revalidatePath("/lagos-edit");revalidatePath("/lagos-edit/"+slug);revalidatePath("/admin/guides");redirect("/admin/guides");}
+export async function deleteGuide(fd:FormData){const ctx=await requireRole("owner","manager","editor");const id=s(fd,"id");const g=await db.guide.findUniqueOrThrow({where:{id}});await db.guide.delete({where:{id}});await audit(ctx,"guide.deleted","guide",id,{slug:g.slug});revalidatePath("/lagos-edit");revalidatePath("/admin/guides");}
+export async function saveSettings(fd:FormData){const ctx=await requireRole("owner","manager");const value={whatsapp:s(fd,"whatsapp").replace(/[^0-9]/g,""),email:s(fd,"email").toLowerCase(),cancellationPolicy:s(fd,"cancellationPolicy").slice(0,5000)};if(value.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email))throw new Error("Enter a valid contact email.");await db.siteSetting.upsert({where:{key:"public_contact"},create:{key:"public_contact",value},update:{value}});await audit(ctx,"settings.updated","site_settings","public_contact",{fields:["whatsapp","email","cancellationPolicy"]});revalidatePath("/admin/settings");revalidatePath("/","layout");}
+export async function addDestination(fd:FormData){const ctx=await requireRole(...ownerManager);const name=s(fd,"name");if(!name)return;const d=await db.destination.upsert({where:{name},update:{intro:s(fd,"intro")||null},create:{name,intro:s(fd,"intro")||null}});await audit(ctx,"destination.saved","destination",d.id,{name});revalidatePath("/admin/destinations");}
