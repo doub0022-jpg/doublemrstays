@@ -2,18 +2,19 @@ import Link from "next/link";
 import SearchPanel from "@/components/SearchPanel";
 import { getListings } from "@/lib/listings";
 import ListingCard from "@/components/ListingCard";
+import { MEDIA } from "@/lib/media";
 
 const collections = [
-  { number: "01", name: "Private stays", detail: "Residences chosen for comfort, privacy and a sense of place.", href: "/stays", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85" },
-  { number: "02", name: "Luxury mobility", detail: "A considered arrival, with self-drive and chauffeur options.", href: "/mobility", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85" },
-  { number: "03", name: "Private cruises", detail: "Time on the water, arranged around your occasion.", href: "/cruises", image: "https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=1000&q=85" },
-  { number: "04", name: "Curated experiences", detail: "The thoughtful details that make a good trip memorable.", href: "/experiences", image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1000&q=85" },
+  { number: "01", name: "Private stays", detail: "Residences chosen for comfort, privacy and a sense of place.", href: "/stays", image: MEDIA.collections.stays },
+  { number: "02", name: "Luxury mobility", detail: "A considered arrival, with self-drive and chauffeur options.", href: "/mobility", image: MEDIA.collections.mobility },
+  { number: "03", name: "Private cruises", detail: "Time on the water, arranged around your occasion.", href: "/cruises", image: MEDIA.collections.cruises },
+  { number: "04", name: "Curated experiences", detail: "The thoughtful details that make a good trip memorable.", href: "/experiences", image: MEDIA.collections.experiences },
 ];
 const destinations = [
-  { name: "Lagos", note: "City energy, coastal escapes", image: "https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?auto=format&fit=crop&w=900&q=80" },
-  { name: "Abuja", note: "Space, calm and occasion", image: "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=900&q=80" },
-  { name: "Cape Town", note: "Ocean views and open horizons", image: "https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=900&q=80" },
-  { name: "Johannesburg", note: "A different side of the city", image: "https://images.unsplash.com/photo-1577948000111-9c970dfe3743?auto=format&fit=crop&w=900&q=80" },
+  { name: "Lagos", note: "City energy, coastal escapes", image: MEDIA.destinations.lagos },
+  { name: "Abuja", note: "Space, calm and occasion", image: MEDIA.destinations.abuja },
+  { name: "Cape Town", note: "Ocean views and open horizons", image: MEDIA.destinations.capeTown },
+  { name: "Johannesburg", note: "A different side of the city", image: MEDIA.destinations.johannesburg },
 ];
 
 export default async function Home() {
@@ -21,7 +22,7 @@ export default async function Home() {
   return (
     <main>
       <section className="home-hero">
-        <div className="home-hero-image" aria-hidden="true" />
+        <div className="home-hero-image" style={{ backgroundImage: `url("${MEDIA.homeHero}")` }} aria-hidden="true" />
         <div className="home-hero-shade" aria-hidden="true" />
         <div className="home-hero-content">
           <p className="eyebrow eyebrow-light">STAYS · MOBILITY · EXPERIENCES</p>
