@@ -139,6 +139,7 @@ Terms, Privacy, Cancellation and Cookies pages are drafts marked “DRAFT — NE
 - [x] Set production WhatsApp contact number.
 - [ ] Remove or clearly label the three duplicate Vercel projects after confirming no other service depends on them; they were left untouched to avoid deleting a live deployment.
 - [ ] Production Vercel project currently has no configured `DATABASE_URL`, `DIRECT_URL`, Supabase URL/anon key, or service-role key. Add the correct production Supabase credentials before deployment.
+- [ ] Latest production deployment is still on an older commit (`349ec44`); a new deployment could not be started because the Vercel account reached its 100-deployments-per-day API limit (retry window reported as 24 hours).
 - [ ] Resend and Paystack production credentials are not configured.
 
 ## Deployment steps
@@ -176,7 +177,7 @@ Terms, Privacy, Cancellation and Cookies pages are drafts marked “DRAFT — NE
 - [ ] Owner signs off inventory, suppliers, prices, cancellation rules and live payments.
 
 ## Known launch blockers
-1. Apply and verify migrations 008 and 009 before production.
+1. Connect the Supabase integration, apply and verify migrations 008 and 009, and add the production database credentials before production.
 2. Current payment helper is test-key-only; live-mode support must be implemented and separately tested before taking live payments.
 3. “Refunded” admin status does not move money through Paystack.
 4. Public booking/concierge endpoints need verified rate limiting and abuse controls.
