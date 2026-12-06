@@ -1,8 +1,6 @@
 import { getListings } from "./listings";
 import type { Listing, Category } from "./types";
-
-const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-export const listingSlug = slugify;
+import { listingSlug } from "./slug";
 const categoryMap: Record<string, Category> = { stays: "stays", cars: "mobility", mobility: "mobility", yachts: "cruises", cruises: "cruises", experiences: "experiences" };
 const ACTIVE_BOOKINGS = ["APPROVED", "DEPOSIT_PAID", "PAID", "CONFIRMED"] as const;
 
