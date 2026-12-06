@@ -57,7 +57,7 @@ Set `NEXT_PUBLIC_SITE_URL` to the real canonical HTTPS origin. The sitemap is em
 8. Test the full journey on current Android, iOS and desktop browsers, including keyboard navigation and reduced-motion settings.
 9. Only after all checks pass, set `NEXT_PUBLIC_DEMO_MODE=false` and enable the production payment environment.
 
-Flutterwave is intentionally not enabled. Newsletter subscriptions and cross-device synchronization for saved items, comparisons and trip plans are not implemented yet. The legal pages are review drafts, not final legal advice.
+Flutterwave is intentionally not enabled. Cross-device synchronization for saved items, comparisons and trip plans is not implemented; those tools remain on the current device. The legal pages are review drafts, not final legal advice.
 
 ## Booking and payment rules
 
