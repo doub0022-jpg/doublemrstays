@@ -17,7 +17,7 @@ const destinations = [
 ];
 
 export default async function Home() {
-  const listings = (await getListings()).slice(0, 3);
+  const listings = (await getListings()).filter((l) => l.category === "stays").slice(0, 3);
   return (
     <main>
       <section className="home-hero">
@@ -71,7 +71,7 @@ export default async function Home() {
       <section className="section-wrap featured-section">
         <div className="section-intro"><div><span className="eyebrow">A FIRST LOOK</span><h2>Considered places.<br /><em>Memorable stays.</em></h2></div><Link href="/stays" className="text-link">View all stays ↗</Link></div>
         {!process.env.DATABASE_URL && <p className="demo-note">Demonstration content only. Sample listings and prices are not verified offers.</p>}
-        <div className="featured-grid">{listings.filter((l) => l.category === "stays").slice(0, 3).map((l) => <ListingCard key={l.id} l={l} />)}</div>
+        <div className="featured-grid">{listings.length ? listings.map((l) => <ListingCard key={l.id} l={l} />) : <p className="text-sm text-charcoal/65">Our collection is being updated. Contact the concierge team to discuss current options.</p>}</div>
       </section>
 
       <section className="concierge-band">
