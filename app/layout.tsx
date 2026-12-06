@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import Header from "@/components/Header";
 import DemoBanner from "@/components/DemoBanner";
+import CookieNotice from "@/components/CookieNotice";
 import { SITE, waLink } from "@/lib/config";
 import "./globals.css";
 const baseUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://www.example.com").replace(/\/$/,"");
@@ -17,5 +18,5 @@ export const metadata:Metadata={
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
  const structuredData={"@context":"https://schema.org","@type":"WebSite",name:SITE.name,url:baseUrl,description:"Luxury stays, premium mobility, private cruises and curated experiences."};
- return <html lang="en" className={`${instrumentSerif.variable} ${manrope.variable}`}><body className="min-h-screen bg-pearl font-sans text-ink antialiased"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/><DemoBanner/><Header/>{children}<footer className="bg-ink px-6 py-12 text-sm text-pearl/80"><div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-6"><p className="font-display text-lg tracking-widest text-afterglow">{SITE.name}</p><p><a href="/legal/terms">Terms</a>{" · "}<a href="/legal/privacy">Privacy</a>{" · "}<a href="/legal/cancellation">Cancellation</a>{" · "}<a href="/legal/cookies">Cookies</a>{" · "}<a href="/legal/faq">FAQ</a></p><p><a className="underline" href={`mailto:${SITE.email}`}>{SITE.email}</a>{" · "}<a className="underline" href={waLink("Hello DOUBLEMRSTAYS")}>WhatsApp</a></p></div></footer></body></html>;
+ return <html lang="en" className={`${instrumentSerif.variable} ${manrope.variable}`}><body className="min-h-screen bg-pearl font-sans text-ink antialiased"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,"\\u003c")}}/><DemoBanner/><Header/>{children}<CookieNotice/><footer className="bg-ink px-6 py-12 text-sm text-pearl/80"><div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-6"><p className="font-display text-lg tracking-widest text-afterglow">{SITE.name}</p><p><a href="/legal/terms">Terms</a>{" · "}<a href="/legal/privacy">Privacy</a>{" · "}<a href="/legal/cancellation">Cancellation</a>{" · "}<a href="/legal/cookies">Cookies</a>{" · "}<a href="/legal/faq">FAQ</a></p><p><a className="underline" href={`mailto:${SITE.email}`}>{SITE.email}</a>{" · "}<a className="underline" href={waLink("Hello DOUBLEMRSTAYS")}>WhatsApp</a></p></div></footer></body></html>;
 }
