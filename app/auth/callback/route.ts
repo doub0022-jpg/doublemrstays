@@ -1,0 +1,15 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  const next = url.searchParams.get("next") || "/account";
+  const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/account";
+  if (code) {
+    const supabase = await supabaseServer();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) return NextResponse.redirect(new URL(destination, url.origin));
+  }
+  return NextResponse.redirect(new URL("/sign-in?message=Your+sign-in+link+has+expired.+Please+try+again.", url.origin));
+}
