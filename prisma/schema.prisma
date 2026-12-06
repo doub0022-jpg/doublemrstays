@@ -51,7 +51,9 @@ model Listing {
   bedrooms      Int?
   features      String[]
   images        String[]
-  verified      Boolean            @default(false)\n  instantBook   Boolean            @default(false)\n  vibes         String[]           @default([])
+  verified      Boolean            @default(false)
+  instantBook   Boolean            @default(false)
+  vibes         String[]           @default([])
   destinationId String
 
   destination   Destination        @relation(fields: [destinationId], references: [id])
