@@ -22,9 +22,9 @@ function dateKey(date:Date):string{return `${date.getFullYear()}-${String(date.g
 function addDays(date:Date,days:number):Date{const copy=new Date(date);copy.setDate(copy.getDate()+days);return copy;}
 function parsePrice(input:string):number|undefined{
  const patterns=[
-  /(?:₦|\\bN\\s*|\\bnaira\\s*)(\\d+(?:[,.]\\d+)?)\\s*([km])?/i,
-  /\\b(?:under|below|max(?:imum)?|budget|less\\s+than)\\s*(?:₦|N\\s*|naira\\s*)?(\\d+(?:[,.]\\d+)?)\\s*([km])?/i,
-  /\\b(\\d+(?:[,.]\\d+)?)\\s*([km])\\s*(?:naira)?\\b|\\b(\\d+(?:[,.]\\d+)?)\\s+naira\\b/i
+  /(?:₦|\bN\s*|\bnaira\s*)(\d+(?:[,.]\d+)?)\s*([km])?/i,
+  /\b(?:under|below|max(?:imum)?|budget|less\s+than)\s*(?:₦|N\s*|naira\s*)?(\d+(?:[,.]\d+)?)\s*([km])?/i,
+  /\b(\d+(?:[,.]\d+)?)\s*([km])\s*(?:naira)?\b|\b(\d+(?:[,.]\d+)?)\s+naira\b/i
  ];
  for(const pattern of patterns){
   const match=input.match(pattern);if(!match)continue;
