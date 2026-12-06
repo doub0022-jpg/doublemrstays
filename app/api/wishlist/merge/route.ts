@@ -16,6 +16,7 @@ export async function POST(request: NextRequest) {
   if (ids.length) {
     const listings = await db.listing.findMany({ where: { id: { in: ids }, verified: true }, select: { id: true } });
     await db.favourite.createMany({ data: listings.map((listing) => ({ customerId: customer.id, listingId: listing.id })), skipDuplicates: true });
+    return NextResponse.json({ merged: listings.length, mergedIds: listings.map((listing) => listing.id) });
   }
-  return NextResponse.json({ merged: ids.length });
+  return NextResponse.json({ merged: 0, mergedIds: [] as string[] });
 }
