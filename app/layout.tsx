@@ -9,7 +9,7 @@ const serif = Playfair_Display({ subsets: ["latin"], variable: "--font-serif", d
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://doublemrstays.com"),
+  ...(process.env.NEXT_PUBLIC_SITE_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) } : {}),
   title: { default: "DOUBLEMRSTAYS | Stay well. Travel beautifully.", template: "%s | DOUBLEMRSTAYS" },
   description: "Discover considered luxury stays, premium mobility, private cruises and curated experiences across Nigeria and South Africa.",
   applicationName: SITE.name,
