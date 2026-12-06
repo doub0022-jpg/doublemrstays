@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {getCustomer} from "@/lib/auth";
 import {db} from "@/lib/db";
+import {SITE} from "@/lib/config";
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\u0000-\u001F\u007F]/g,"").trim().slice(0,max):"";
 const escape=(v:string)=>v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 export async function POST(req:Request){
@@ -20,7 +21,7 @@ export async function POST(req:Request){
  const key=process.env.RESEND_API_KEY,from=process.env.ENQUIRY_FROM;
  if(key&&from){
   const html="<p>Cancellation request received.</p><p><b>Booking:</b> "+escape(booking.reference)+"</p><p><b>Listing:</b> "+escape(booking.listing.title)+"</p><p><b>Customer:</b> "+escape(customer.name)+"</p><p><b>Reason:</b> "+escape(reason)+"</p>";
-  try{await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from,to:process.env.ENQUIRY_TO??"hello@doublemrstays.com",reply_to:customer.email,subject:"Cancellation review: "+booking.reference,html}),cache:"no-store"});}catch{}
+  try{await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from,to:SITE.email,reply_to:customer.email,subject:"Cancellation review: "+booking.reference,html}),cache:"no-store"});}catch{}
  }
  return NextResponse.json({ok:true,cancelled:false,enquiryId:enquiry.id,message:"Your cancellation request has been sent for review. The booking remains active until the team confirms the outcome. Refunds are not automatic."},{status:202});
 }
