@@ -21,8 +21,17 @@ const AMENITIES: Array<[string,RegExp]> = [
 function dateKey(date:Date):string{return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;}
 function addDays(date:Date,days:number):Date{const copy=new Date(date);copy.setDate(copy.getDate()+days);return copy;}
 function parsePrice(input:string):number|undefined{
- const patterns=[/(?:₦|\bN\s*|\bnaira\s*)(\d+(?:[,.]\d+)?)\s*([km])?/i,/\b(?:under|below|max(?:imum)?|budget|less\s+than)\s*(?:₦|N\s*|naira\s*)?(\d+(?:[,.]\d+)?)\s*([km])?/i,/\b(\d+(?:[,.]\d+)?)\s*([km])\s*(?:naira)?\b/i];
- for(const pattern of patterns){const m=input.match(pattern);if(!m)continue;const amount=Number((m[1]??m[3]).replace(/,/g,""));const suffix=(m[2]??"").toLowerCase();return Math.round(amount*(suffix==="k"?1000:suffix==="m"?1000000:1));}
+ const patterns=[
+  /(?:₦|\\bN\\s*|\\bnaira\\s*)(\\d+(?:[,.]\\d+)?)\\s*([km])?/i,
+  /\\b(?:under|below|max(?:imum)?|budget|less\\s+than)\\s*(?:₦|N\\s*|naira\\s*)?(\\d+(?:[,.]\\d+)?)\\s*([km])?/i,
+  /\\b(\\d+(?:[,.]\\d+)?)\\s*([km])\\s*(?:naira)?\\b|\\b(\\d+(?:[,.]\\d+)?)\\s+naira\\b/i
+ ];
+ for(const pattern of patterns){
+  const match=input.match(pattern);if(!match)continue;
+  const amount=Number((match[1]??match[3]).replace(/,/g,""));
+  const suffix=(match[2]??"").toLowerCase();
+  return Math.round(amount*(suffix==="k"?1000:suffix==="m"?1000000:1));
+ }
  return undefined;
 }
 function levenshtein(a:string,b:string):number{const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let previous=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,previous+(a[i-1]===b[j-1]?0:1));previous=old;}}return row[b.length];}
