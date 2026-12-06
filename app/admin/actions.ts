@@ -10,30 +10,65 @@ const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 export async function saveListing(fd: FormData) {
   await requireAdmin();
   const id = s(fd, "id");
-  const dest = await db.destination.upsert({ where: { name: s(fd, "destination") }, update: {}, create: { name: s(fd, "destination") } });
-  const sb = await supabaseServer(); const urls: string[] = [];
+  const category = s(fd, "category");
+  const title = s(fd, "title");
+  const destinationName = s(fd, "destination");
+  const type = s(fd, "type");
+  const description = s(fd, "description");
+  const priceNaira = Number(s(fd, "price"));
+  const capacity = Number(s(fd, "capacity"));
+  const bedroomsValue = s(fd, "bedrooms");
+  const bedrooms = bedroomsValue ? Number(bedroomsValue) : null;
+  const unit = s(fd, "unit");
+  const features = s(fd, "features").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20);
+  if (!["STAYS", "MOBILITY", "CRUISES", "EXPERIENCES"].includes(category) ||
+      title.length < 3 || title.length > 120 || !destinationName || destinationName.length > 80 ||
+      !type || type.length > 80 || description.length < 20 || description.length > 5000 ||
+      !Number.isFinite(priceNaira) || priceNaira <= 0 || !Number.isSafeInteger(Math.round(priceNaira * 100)) ||
+      !Number.isInteger(capacity) || capacity < 1 || capacity > 1000 ||
+      (bedrooms !== null && (!Number.isInteger(bedrooms) || bedrooms < 0 || bedrooms > 100)) ||
+      !["night", "day", "trip", "hour", "person"].includes(unit)) return;
+  const dest = await db.destination.upsert({ where: { name: destinationName }, update: {}, create: { name: destinationName } });
+  const sb = await supabaseServer();
+  const urls: string[] = [];
+  const mimeExt: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
   for (const f of fd.getAll("photos")) {
-    if (!(f instanceof File) || f.size === 0 || !f.type.startsWith("image/") || f.size > 5_000_000) continue;
-    const path = `${crypto.randomUUID()}.${f.type.split("/")[1]}`;
+    if (!(f instanceof File) || f.size === 0) continue;
+    const ext = mimeExt[f.type];
+    if (!ext || f.size > 5_000_000) continue;
+    const path = `${crypto.randomUUID()}.${ext}`;
     const { error } = await sb.storage.from("listings").upload(path, f, { contentType: f.type });
-    if (!error) urls.push(sb.storage.from("listings").getPublicUrl(path).data.publicUrl);
+    if (error) return;
+    urls.push(sb.storage.from("listings").getPublicUrl(path).data.publicUrl);
   }
-  const data = { category: s(fd, "category") as Category, title: s(fd, "title"), type: s(fd, "type"), description: s(fd, "description"),
-    priceKobo: Math.round(Number(s(fd, "price")) * 100), unit: s(fd, "unit"), capacity: Number(s(fd, "capacity")), bedrooms: s(fd, "bedrooms") ? Number(s(fd, "bedrooms")) : null,
-    features: s(fd, "features").split(",").map((x) => x.trim()).filter(Boolean), verified: fd.get("verified") === "on", destinationId: dest.id };
-  if (id) { const old = await db.listing.findUniqueOrThrow({ where: { id } }); await db.listing.update({ where: { id }, data: { ...data, images: [...old.images, ...urls] } }); }
-  else await db.listing.create({ data: { ...data, images: urls } });
-  revalidatePath("/", "layout"); redirect("/admin/listings");
+  const data = { category: category as Category, title, type, description,
+    priceKobo: Math.round(priceNaira * 100), unit, capacity, bedrooms,
+    features, verified: fd.get("verified") === "on", destinationId: dest.id };
+  if (id) {
+    const old = await db.listing.findUniqueOrThrow({ where: { id } });
+    await db.listing.update({ where: { id }, data: { ...data, images: [...old.images, ...urls] } });
+  } else {
+    await db.listing.create({ data: { ...data, images: urls } });
+  }
+  revalidatePath("/", "layout");
+  redirect("/admin/listings");
 }
 export async function deleteListing(fd: FormData) {
   await requireAdmin(); const id = s(fd, "id");
-  if ((await db.booking.count({ where: { listingId: id } })) > 0) return; // keep history: unverify instead of deleting
-  await db.availabilityBlock.deleteMany({ where: { listingId: id } }); await db.listing.delete({ where: { id } }); revalidatePath("/admin/listings");
+  if ((await db.booking.count({ where: { listingId: id } })) > 0) {
+    await db.listing.update({ where: { id }, data: { verified: false } });
+    revalidatePath("/", "layout"); revalidatePath("/admin/listings"); return;
+  }
+  await db.availabilityBlock.deleteMany({ where: { listingId: id } });
+  await db.listing.delete({ where: { id } });
+  revalidatePath("/", "layout"); revalidatePath("/admin/listings");
 }
 export async function blockDates(fd: FormData) {
   await requireAdmin();
-  await db.availabilityBlock.create({ data: { listingId: s(fd, "id"), start: new Date(s(fd, "start")), end: new Date(s(fd, "end")), reason: s(fd, "reason") || null } });
-  revalidatePath("/admin/listings");
+  const listingId = s(fd, "id"), start = new Date(s(fd, "start")), end = new Date(s(fd, "end"));
+  if (!listingId || isNaN(+start) || isNaN(+end) || end <= start) return;
+  await db.availabilityBlock.create({ data: { listingId, start, end, reason: s(fd, "reason").slice(0, 200) || null } });
+  revalidatePath("/", "layout"); revalidatePath("/admin/listings");
 }
 export async function setBookingStatus(fd: FormData) {
   await requireAdmin();
