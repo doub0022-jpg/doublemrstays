@@ -24,7 +24,6 @@ export const metadata: Metadata = {
   description:
     "Luxury stays, chauffeured drives, yacht days and considered experiences, arranged with care across Nigeria and South Africa.",
   applicationName: SITE.name,
-  metadataBase: new URL("https://doublemrstays.com"),
   openGraph: {
     title: "DOUBLEMRSTAYS | Experience Luxury. Discover More.",
     description:
