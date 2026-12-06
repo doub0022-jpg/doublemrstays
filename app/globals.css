@@ -13,7 +13,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .eyebrow-light { color: #D5BC8C; }
 .home-hero { position: relative; display: flex; min-height: 720px; min-height: min(850px, 94svh); align-items: center; overflow: hidden; background: #173D32; color: #F8F6F0; }
 .home-hero-image,.home-hero-shade { position: absolute; inset: 0; }
-.home-hero-image { background-image: url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=85"); background-size: cover; background-position: center 55%; }
+.home-hero-image { background-size: cover; background-position: center 55%; }
 .home-hero-shade { background: linear-gradient(90deg,rgba(12,30,24,.88),rgba(12,30,24,.57) 55%,rgba(12,30,24,.12)),linear-gradient(0deg,rgba(12,30,24,.42),transparent 45%); }
 .home-hero-content { position: relative; z-index: 1; width: min(1200px,100%); margin: 0 auto; padding: 160px 32px 100px; }
 .home-hero h1 { margin-top: 26px; max-width: 900px; font-size: clamp(3.3rem,8vw,7.2rem); letter-spacing: -.055em; line-height: .99; }
