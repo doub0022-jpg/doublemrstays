@@ -1,33 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DESTINATIONS } from "@/lib/data";
-const TABS = [["stays", "Stays"], ["mobility", "Mobility"], ["cruises", "Cruises"], ["experiences", "Experiences"]] as const;
-export default function SearchPanel({ initial = "stays", values = {} }: { initial?: string; values?: Record<string, string | undefined> }) {
-  const [cat, setCat] = useState(initial);
-  const router = useRouter();
-  function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const p = new URLSearchParams();
-    new FormData(e.currentTarget).forEach((v, k) => { if (v) p.set(k, String(v)); });
-    router.push(`/${cat}?${p}`);
-  }
-  return (
-    <form onSubmit={submit} className="mx-auto max-w-6xl bg-ivory p-5 shadow-2xl" aria-label="Search all services">
-      <div role="tablist" className="mb-4 flex gap-1 border-b border-charcoal/10">
-        {TABS.map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={cat === k} onClick={() => setCat(k)}
-            className={`min-h-[44px] px-4 text-sm ${cat === k ? "border-b-2 border-gold text-emerald" : "text-charcoal/60"}`}>{l}</button>
-        ))}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div><label className="label" htmlFor="destination">Destination</label>
-          <select id="destination" name="destination" defaultValue={values.destination ?? ""} className="field"><option value="">Anywhere</option>{DESTINATIONS.map((d) => <option key={d}>{d}</option>)}</select></div>
-        <div><label className="label" htmlFor="guests">Guests</label><input id="guests" name="guests" type="number" min={1} defaultValue={values.guests} className="field" /></div>
-        <div><label className="label" htmlFor="budget">Budget per unit (₦)</label><input id="budget" name="budget" type="number" min={0} step={10000} defaultValue={values.budget} className="field" /></div>
-        <div><label className="label" htmlFor="type">{cat === "mobility" ? "Vehicle category" : cat === "cruises" ? "Cruise type" : "Type"}</label><input id="type" name="type" defaultValue={values.type} className="field" placeholder="e.g. penthouse" /></div>
-        <div className="flex items-end"><button className="btn-dark w-full">Search</button></div>
-      </div>
-    </form>
-  );
+export default function SearchPanel({initial="",values={}}:{initial?:string;values?:Record<string,string|undefined>}){
+ const [query,setQuery]=useState(initial||values.q||"");const [mobileOpen,setMobileOpen]=useState(false);const router=useRouter();
+ function submit(e:React.FormEvent){e.preventDefault();router.push("/search?q="+encodeURIComponent(query));setMobileOpen(false);}
+ return <><form onSubmit={submit} className="mx-auto flex w-full max-w-5xl items-center gap-3 rounded-2xl border border-dune bg-pearl p-3 shadow-xl sm:rounded-full sm:p-3"><div className="min-w-0 flex-1 px-3"><label htmlFor="natural-search" className="eyebrow block">Where to next?</label><input id="natural-search" value={query} onChange={e=>setQuery(e.target.value)} onFocus={()=>{if(typeof window!=="undefined"&&window.innerWidth<640)setMobileOpen(true);}} placeholder="Try: 2-bed in Lekki with pool, 4 guests" className="w-full border-0 bg-transparent py-2 text-sm outline-none" /></div><button type="submit" className="btn-dark shrink-0">Search</button></form>{mobileOpen&&<div className="fixed inset-0 z-[90] bg-pearl p-5 sm:hidden"><div className="mb-8 flex items-center justify-between"><span className="eyebrow">DOUBLEMRSTAYS · SEARCH</span><button onClick={()=>setMobileOpen(false)} aria-label="Close search" className="text-2xl">×</button></div><form onSubmit={submit}><label htmlFor="mobile-natural-search" className="font-display text-3xl">Where would you like to go?</label><input autoFocus id="mobile-natural-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Try: 2-bed in Lekki with pool, 4 guests" className="mt-6 w-full border-b border-dune bg-transparent py-4 text-base outline-none"/><button className="btn-dark mt-8 w-full">Search stays and experiences</button></form></div>}</>;
 }
