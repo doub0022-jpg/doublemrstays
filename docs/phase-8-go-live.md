@@ -57,6 +57,7 @@ RLS protects direct Supabase Data API access. Prisma using DATABASE_URL does not
 | storage.objects / listings bucket | Bucket is public for reads; admin uploads/removals use server-only service role; no custom object policies were added in reviewed migrations | Verify public read is intentional and anon/authenticated cannot upload, overwrite or delete; service role stays server-only |
 | admin_memberships | RLS; ALL revoked from anon/authenticated | Trusted server-side role lookup only |
 | audit_log | RLS; ALL revoked from anon/authenticated | Read only owner/manager; no secrets or excessive PII in metadata |
+| api_rate_limits | Phase 8 migration 009 enables RLS and revokes anon/authenticated | Server-side rate-limit writes only; apply migration 009 before API routes are enabled |
 
 Check grants as well as policies. The Supabase service-role key bypasses RLS and must never reach browser code.
 
@@ -128,6 +129,17 @@ Never commit real values. Configure Vercel Production/Preview/Development separa
 
 ## Legal pages
 Terms, Privacy, Cancellation and Cookies pages are drafts marked “DRAFT — NEEDS LAWYER REVIEW”. Privacy drafting addresses Nigeria’s NDPA 2023 and South Africa’s POPIA, but counsel must complete controller identity, lawful bases, purposes, recipients/processors, cross-border transfers, retention, rights request route, regulator contact, cookies and marketing consent. Complete the legal entity/address, DPO/contact, retention schedule and actual processor locations before publication.
+
+## Verified Vercel configuration (6 December 2026)
+- [x] Selected the Vercel project named `doublemrstays` linked to `doub0022-jpg/doublemrstays` on `main`.
+- [x] Attached and verified `doublemrstays.com` as the canonical project domain.
+- [x] Attached `www.doublemrstays.com` as a permanent 308 redirect to the apex domain.
+- [x] Set production `NEXT_PUBLIC_APP_URL=https://doublemrstays.com`.
+- [x] Set production `NEXT_PUBLIC_DEMO_MODE=true` to prevent indexing and keep payments disabled.
+- [x] Set production WhatsApp contact number.
+- [ ] Remove or clearly label the three duplicate Vercel projects after confirming no other service depends on them; they were left untouched to avoid deleting a live deployment.
+- [ ] Production Vercel project currently has no configured `DATABASE_URL`, `DIRECT_URL`, Supabase URL/anon key, or service-role key. Add the correct production Supabase credentials before deployment.
+- [ ] Resend and Paystack production credentials are not configured.
 
 ## Deployment steps
 1. Create a separate Supabase production project; enable MFA; restrict dashboard access; use strong database credentials; configure backups/PITR where available.
