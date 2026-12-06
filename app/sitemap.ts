@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { listingSlug } from "@/lib/slug";
-const paths=["/","/stays","/cars","/yachts","/experiences","/destinations","/concierge","/membership","/lagos-edit","/about","/contact","/legal/terms","/legal/privacy","/legal/cancellation","/legal/cookies"];
+const paths=["/","/stays","/cars","/yachts","/experiences","/destinations","/concierge","/membership","/lagos-edit","/about","/contact","/legal/terms","/legal/privacy","/legal/cancellation","/legal/cookies","/legal/faq"];
 const categoryPath:Record<string,string>={STAYS:"stays",MOBILITY:"cars",CRUISES:"yachts",EXPERIENCES:"experiences"};
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
  const base=(process.env.NEXT_PUBLIC_APP_URL||"https://www.example.com").replace(/\/$/,"");
