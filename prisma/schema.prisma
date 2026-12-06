@@ -145,3 +145,12 @@ model Enquiry {
   details   Json
   createdAt DateTime @default(now())
 }
+
+model NewsletterSubscription {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  unsubscribeToken String   @unique @default(cuid())
+  consentedAt    DateTime  @default(now())
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+}
