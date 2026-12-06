@@ -22,7 +22,7 @@ export default function WishlistButton({ listingId, title }: { listingId: string
       .then(async (response) => {
         if (!response.ok) return;
         const data = await response.json();
-        if (active && typeof data.saved === "boolean") setSaved(data.saved);
+        if (active && data.saved === true) setSaved(true);
       })
       .catch(() => {});
     return () => { active = false; };
