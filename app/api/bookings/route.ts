@@ -4,7 +4,10 @@ import { db } from "@/lib/db";
 import { quoteListing } from "@/lib/pricing";
 import { createBookingHold } from "@/lib/booking";
 import { sendBookingReceived } from "@/lib/booking-email";
+import {enforceRateLimit,sameOriginPost,rateLimitResponse} from "@/lib/rate-limit";
 export async function POST(req:Request){
+ if(!sameOriginPost(req))return NextResponse.json({error:"Cross-origin request rejected."},{status:403});const rate=await enforceRateLimit(req,"booking-create",8);if(!rate.allowed)return rateLimitResponse(rate);
+
  const b=await req.json().catch(()=>null);const start=new Date(b?.start),end=new Date(b?.end),guests=Number(b?.guests);
  if(!b?.listingId||!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start||!Number.isInteger(guests)||guests<1||typeof b?.name!=="string"||!b.name.trim()||typeof b?.email!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)||typeof b?.phone!=="string"||!b.phone.trim())return NextResponse.json({error:"Please complete valid dates and contact details."},{status:400});
  const listing=await db.listing.findFirst({where:{id:b.listingId,verified:true}});if(!listing||guests>listing.capacity)return NextResponse.json({error:"This listing is not available for checkout."},{status:404});
