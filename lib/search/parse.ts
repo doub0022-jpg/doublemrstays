@@ -54,7 +54,7 @@ export function parseSearch(input:string,now:Date):ParsedSearch{
  result.location=fuzzyLocation(text);for(const [label,pattern]of AMENITIES)if(pattern.test(text))result.amenities.push(label);
  const today=new Date(now);
  if(/\btonight\b/i.test(text)){result.startDate=dateKey(today);result.endDate=dateKey(addDays(today,1));}
- else if(/\bthis\s+weekend\b|\bweekend\b/i.test(text)){const days=(6-today.getDay()+7)%7||7;const saturday=addDays(today,days);result.startDate=dateKey(saturday);result.endDate=dateKey(addDays(saturday,2));}
+ else if(/\bthis\s+weekend\b|\bweekend\b/i.test(text)){const days=(6-today.getDay()+7)%7;const saturday=addDays(today,days);result.startDate=dateKey(saturday);result.endDate=dateKey(addDays(saturday,2));}
  else if(/\bnext\s+friday\b/i.test(text)){const days=(5-today.getDay()+7)%7||7;const friday=addDays(today,days);result.startDate=dateKey(friday);result.endDate=dateKey(addDays(friday,1));}
  return result;
 }
