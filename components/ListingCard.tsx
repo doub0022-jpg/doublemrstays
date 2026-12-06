@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Listing } from "@/lib/types";
+import { listingSlug } from "@/lib/slug";
 const fmt = (n: number) => "₦" + n.toLocaleString("en-NG");
 export default function ListingCard({ l }: { l: Listing }) {
   return (
@@ -13,7 +14,7 @@ export default function ListingCard({ l }: { l: Listing }) {
         <p className="text-sm text-charcoal/70">Up to {l.capacity} guests{l.bedrooms ? ` · ${l.bedrooms} bedrooms` : ""}</p>
         <p className="text-sm">{fmt(l.price)} <span className="text-charcoal/60">/ {l.unit}</span></p>
         {l.status === "demo" && <p className="text-xs text-charcoal/60">Demonstration listing. Sample price, not an offer.</p>}
-        <Link href={`/listing/${l.id}`} className="btn-dark mt-2 w-full">View & enquire</Link>
+        <Link href={`/${l.category === "mobility" ? "cars" : l.category === "cruises" ? "yachts" : l.category}/${listingSlug(l.title)}`} className="btn-dark mt-2 w-full">View & enquire</Link>
       </div>
     </article>
   );
