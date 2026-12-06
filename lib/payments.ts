@@ -41,7 +41,7 @@ export async function initPaystack(bookingId:string,kind:"deposit"|"full"){
   const response=await fetch("https://api.paystack.co/transaction/initialize",{
    method:"POST",
    headers:{Authorization:"Bearer "+process.env.PAYSTACK_SECRET_KEY,"Content-Type":"application/json"},
-   body:JSON.stringify({email:b.customer.email,amount,reference,currency:"NGN",...(process.env.NEXT_PUBLIC_SITE_URL?{callback_url:process.env.NEXT_PUBLIC_SITE_URL+"/payment/return"}:{})}),
+   body:JSON.stringify({email:b.customer.email,amount,reference,currency:"NGN",...(process.env.NEXT_PUBLIC_SITE_URL?{callback_url:new URL("/payment/return",process.env.NEXT_PUBLIC_SITE_URL).toString()}:{})}),
    cache:"no-store"
   });
   const payload=await response.json().catch(()=>null);
