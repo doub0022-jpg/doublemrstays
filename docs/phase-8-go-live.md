@@ -117,6 +117,15 @@ Check grants as well as policies. The Supabase service-role key bypasses RLS and
 
 Never commit real values. Configure Vercel Production/Preview/Development separately. Rotate secrets exposed in git, logs, screenshots or chat.
 
+## API abuse controls and cookie preferences
+- [x] Database-backed atomic rate limits for booking, concierge, enquiry and payment endpoints (8/10m, 5/10m, 5/10m, 10/10m initialize, 20/10m verify respectively).
+- [x] Same-origin checks on browser POST endpoints.
+- [x] Rate-limit keys store a one-way hash, not the raw IP address.
+- [ ] Apply migration 009 before these endpoints are used; otherwise they intentionally fail closed with HTTP 503.
+- [ ] Add scheduled cleanup for expired api_rate_limits buckets and monitor table growth.
+- [x] Cookie preference notice offers Essential only / Accept; no analytics or advertising scripts are enabled by this change.
+- [ ] Audit actual browser storage and third-party tags before enabling optional cookies.
+
 ## Legal pages
 Terms, Privacy, Cancellation and Cookies pages are drafts marked “DRAFT — NEEDS LAWYER REVIEW”. Privacy drafting addresses Nigeria’s NDPA 2023 and South Africa’s POPIA, but counsel must complete controller identity, lawful bases, purposes, recipients/processors, cross-border transfers, retention, rights request route, regulator contact, cookies and marketing consent. Complete the legal entity/address, DPO/contact, retention schedule and actual processor locations before publication.
 
@@ -155,9 +164,9 @@ Terms, Privacy, Cancellation and Cookies pages are drafts marked “DRAFT — NE
 - [ ] Owner signs off inventory, suppliers, prices, cancellation rules and live payments.
 
 ## Known launch blockers
-1. Apply and verify migration 008 before production.
+1. Apply and verify migrations 008 and 009 before production.
 2. Current payment helper is test-key-only; live-mode support must be implemented and separately tested before taking live payments.
 3. “Refunded” admin status does not move money through Paystack.
 4. Public booking/concierge endpoints need verified rate limiting and abuse controls.
-5. Legal/data-retention/cookie/cross-border details require actual business decisions and legal review.
+5. Legal/data-retention/cookie/cross-border details require actual business decisions and legal review. Migration 009 must be applied; rate limiting fails closed until it exists.
 6. City copy and all demo inventory must remain clearly marked until real services are verified.
