@@ -49,3 +49,8 @@ export async function addDestination(fd: FormData) {
   await requireAdmin(); const name = s(fd, "name"); if (!name) return;
   await db.destination.upsert({ where: { name }, update: { intro: s(fd, "intro") || null }, create: { name, intro: s(fd, "intro") || null } }); revalidatePath("/admin/destinations");
 }
+
+export async function setConciergeStatus(fd:FormData){
+ await requireAdmin();const id=s(fd,"id"),status=s(fd,"status");if(!["new","in_progress","quoted","confirmed","completed"].includes(status))return;
+ await db.conciergeRequest.update({where:{id},data:{status}});revalidatePath("/admin/concierge");
+}
