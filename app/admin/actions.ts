@@ -40,9 +40,27 @@ export async function setBookingStatus(fd: FormData) {
   await requireAdmin();
   const b = await db.booking.findUniqueOrThrow({ where: { id: s(fd, "id") } }); const next = s(fd, "status") as BookingStatus;
   if (!TRANSITIONS[b.status].includes(next)) return;
-  const total = s(fd, "total") ? Math.round(Number(s(fd, "total")) * 100) : b.totalKobo;
-  if (next === "APPROVED") { if (!total || !(await isAvailable(b.listingId, b.start, b.end))) return; } // price required, dates must be free
-  await db.booking.update({ where: { id: b.id }, data: { status: next, totalKobo: total } });
+  const rawTotal = s(fd, "total");
+  const total = rawTotal ? Math.round(Number(rawTotal) * 100) : b.totalKobo;
+  if (next === "APPROVED") {
+    if (!Number.isSafeInteger(total) || !total || total <= 0) return;
+    // Recheck availability and write the approval in one serializable transaction.
+    // Concurrent approvals for overlapping dates cannot both pass this check.
+    try {
+      const approved = await db.$transaction(async (tx) => {
+        const [blocks, overlaps] = await Promise.all([
+          tx.availabilityBlock.count({ where: { listingId: b.listingId, start: { lt: b.end }, end: { gt: b.start } } }),
+          tx.booking.count({ where: { id: { not: b.id }, listingId: b.listingId, status: { in: ["APPROVED", "DEPOSIT_PAID", "PAID", "CONFIRMED"] }, start: { lt: b.end }, end: { gt: b.start } } }),
+        ]);
+        if (blocks + overlaps > 0) return false;
+        await tx.booking.update({ where: { id: b.id }, data: { status: next, totalKobo: total } });
+        return true;
+      }, { isolationLevel: "Serializable" });
+      if (!approved) return;
+    } catch { return; }
+  } else {
+    await db.booking.update({ where: { id: b.id }, data: { status: next, totalKobo: total } });
+  }
   revalidatePath("/admin/bookings");
 }
 export async function addDestination(fd: FormData) {
