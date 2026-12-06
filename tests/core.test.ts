@@ -27,5 +27,5 @@ describe("booking status flow", () => {
     const into = Object.entries(TRANSITIONS).filter(([, to]) => to.includes("CONFIRMED")).map(([from]) => from);
     expect(into).toEqual(["PAID"]);
   });
-  it("terminal states have no exits", () => ["DECLINED", "CANCELLED", "COMPLETED"].forEach((s) => expect(TRANSITIONS[s as keyof typeof TRANSITIONS]).toEqual([])));
+  it("terminal states have no exits", () => ["DECLINED", "REFUNDED", "COMPLETED"].forEach((s) => expect(TRANSITIONS[s as keyof typeof TRANSITIONS]).toEqual([])));
 });
