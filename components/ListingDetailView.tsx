@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { ListingDetails } from "@/lib/listing-detail";
 import ListingGallery from "@/components/ListingGallery";
 import AvailabilityCalendar from "@/components/AvailabilityCalendar";
@@ -30,7 +31,7 @@ const experienceGroups: [string, string][] = [
 
 function FactIcon({ kind }: { kind: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  const paths: Record<string, React.ReactNode> = {
+  const paths: Record<string, ReactNode> = {
     bed: <><path d="M3 18V7m0 7h18v4M3 11h18v7M7 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3" /></>,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.5a4 4 0 0 1 0 7.8M20 15a4 4 0 0 1 2 3.5V21" /></>,
     type: <><path d="M4 20V9l8-6 8 6v11M8 20v-6h8v6M2 20h20" /></>,
