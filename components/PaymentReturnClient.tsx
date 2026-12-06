@@ -1,0 +1,9 @@
+"use client";
+import { useEffect,useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+export default function PaymentReturnClient({reference}:{reference:string}){
+ const [state,setState]=useState<"checking"|"success"|"failed">("checking"),router=useRouter();
+ useEffect(()=>{let active=true;(async()=>{if(!reference){if(active)setState("failed");return;}try{const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference})});const result=await response.json().catch(()=>({}));if(active){setState(response.ok&&result.ok?"success":"failed");if(response.ok&&result.ok)router.refresh();}}catch{if(active)setState("failed");}})();return()=>{active=false;};},[reference,router]);
+ return <main className="grid min-h-[65vh] place-items-center bg-ivory px-6 pt-20 text-center"><div className="max-w-lg"><p className="eyebrow">PAYMENT STATUS</p>{state==="checking"?<><h1 className="mt-4 text-4xl">Verifying your payment.</h1><p className="mt-4 text-sm text-charcoal/65">We are confirming the transaction directly with the payment provider.</p></>:state==="success"?<><h1 className="mt-4 text-4xl">Payment verified.</h1><p className="mt-4 text-sm text-charcoal/65">Your payment has been matched to your booking. Your booking status is updated in your account.</p></>:<><h1 className="mt-4 text-4xl">We could not verify this payment.</h1><p className="mt-4 text-sm text-charcoal/65">Do not pay again immediately. Check your bank or provider transaction first, then contact the concierge team with your reference.</p></>}<p className="mt-4 break-all text-xs text-charcoal/45">Reference: {reference||"Not supplied"}</p><Link href="/account" className="btn-dark mt-7">Go to my account</Link></div></main>;
+}

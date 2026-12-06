@@ -1,2 +1,7 @@
-import { SITE } from "@/lib/config";
-export default function Contact() { return (<main className="pb-24 pt-32"><div className="mx-auto max-w-3xl px-6"><h1 className="text-5xl">Contact</h1><p className="mt-6"><a className="underline" href={`mailto:${SITE.email}`}>{SITE.email}</a></p></div></main>); }
+import type { Metadata } from "next";
+import EnquiryForm from "@/components/EnquiryForm";
+import { SITE, waLink } from "@/lib/config";
+export const metadata: Metadata = { title: "Contact", description: "Contact the DOUBLEMRSTAYS concierge team." };
+export default function ContactPage() {
+ return <main className="min-h-screen bg-ivory pb-24 pt-36"><div className="mx-auto max-w-6xl px-6"><p className="eyebrow">WE ARE HERE TO HELP</p><h1 className="mt-4 text-5xl sm:text-7xl">Let us arrange<br /><em className="text-[#8A7045]">the details.</em></h1><div className="mt-12 grid gap-12 lg:grid-cols-[.7fr_1.3fr]"><aside><h2 className="text-2xl">Contact the team</h2><p className="mt-4 text-sm leading-7 text-charcoal/65">For stays, mobility, private cruises, experiences or general enquiries, send us a note and our team will respond.</p><p className="mt-7 text-sm"><a className="underline" href={`mailto:${SITE.email}`}>{SITE.email}</a></p><p className="mt-3 text-sm"><a className="underline" href={waLink("Hello DOUBLEMRSTAYS, I have an enquiry.")}>WhatsApp concierge</a></p><p className="mt-8 text-xs text-charcoal/50">Submitting an enquiry does not create a reservation or guarantee availability.</p></aside><div className="border border-charcoal/10 bg-white p-6 sm:p-9"><EnquiryForm service="General enquiry" /></div></div></div></main>;
+}

@@ -1,0 +1,30 @@
+name: Verify application
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  push:
+    branches: ["build/**", main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Unit tests
+        run: npm test
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: npm run test:e2e
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO_MODE: "true"

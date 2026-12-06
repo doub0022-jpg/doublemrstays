@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+import TripPlanner from "@/components/TripPlanner";
+export const metadata:Metadata={robots:{index:false,follow:false},title:"Trip planner",description:"Plan the details of your next DOUBLEMRSTAYS trip."};
+export default function PlanPage(){return <main className="min-h-screen bg-ivory px-6 pb-24 pt-36"><div className="mx-auto max-w-6xl"><p className="eyebrow">START WITH AN IDEA</p><h1 className="mt-4 text-5xl sm:text-6xl">Plan a trip<br/><em className="text-[#8A7045]">worth remembering.</em></h1><p className="mb-10 mt-5 max-w-2xl text-sm leading-7 text-charcoal/65">Collect your dates, destination and ideas in one place. When you are ready, share the plan with our concierge to discuss what can be arranged.</p><TripPlanner/><a href="/concierge" className="btn-dark mt-10">Share your plans with concierge</a></div></main>;}
