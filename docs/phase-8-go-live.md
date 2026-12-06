@@ -54,6 +54,7 @@ RLS protects direct Supabase Data API access. Prisma using DATABASE_URL does not
 | site_settings | RLS; public SELECT only key=checkout | Keep public_contact/private settings out of public endpoints |
 | ConciergeRequest | RLS; ALL revoked from anon/authenticated | Validate and rate-limit server endpoint |
 | Guide | RLS; public SELECT only published=true | Admin writes server-side only |
+| storage.objects / listings bucket | Bucket is public for reads; admin uploads/removals use server-only service role; no custom object policies were added in reviewed migrations | Verify public read is intentional and anon/authenticated cannot upload, overwrite or delete; service role stays server-only |
 | admin_memberships | RLS; ALL revoked from anon/authenticated | Trusted server-side role lookup only |
 | audit_log | RLS; ALL revoked from anon/authenticated | Read only owner/manager; no secrets or excessive PII in metadata |
 
@@ -75,9 +76,13 @@ Check grants as well as policies. The Supabase service-role key bypasses RLS and
 | deleteGuide | requireRole(owner, manager, editor) | Owner, Manager, Editor |
 | saveSettings | requireRole(owner, manager) | Owner, Manager |
 | addDestination | requireRole(owner, manager) | Owner, Manager |
+| login | Supabase signInWithPassword; safe relative next-path check | Public authentication action; add rate limiting/MFA policy |
+| register | Supabase signUp; minimum 10-character password check | Public registration; add rate limiting and stronger password/breach controls |
+| logout | Supabase signOut | Authenticated session action |
+| updateProfile | getCustomer() requires a signed-in user; updates only name/phone fields | Signed-in customer; verify profile ownership and input limits |
 
 - [ ] Match every admin page requireModule guard to its action permissions.
-- [ ] Add and verify rate limits/abuse controls on booking, concierge, login and payment endpoints.
+- [ ] Add and verify rate limits/abuse controls on booking, concierge, login and payment endpoints. Enquiry currently uses an in-memory limiter only; this is not reliable across serverless instances. Register, bookings and concierge have no equivalent durable limiter observed.
 - [ ] Enforce same-origin/CSRF protections for state-changing requests.
 - [ ] Confirm login redirect next accepts only safe same-origin relative paths.
 - [ ] Test every role against allowed and forbidden actions.
