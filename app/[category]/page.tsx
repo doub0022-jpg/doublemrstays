@@ -8,5 +8,5 @@ export default async function CategoryPage({params,searchParams}:{params:Promise
  const title=category==="mobility"?"Cars":category==="cruises"?"Yachts":category;
  const q=typeof sp.q==="string"?sp.q:"";
  const listings=await getListings();
- return <main className="min-h-screen bg-pearl pb-20 pt-28"><div className="bg-sand px-5 py-12 sm:px-8"><div className="mx-auto max-w-7xl"><p className="eyebrow">THE COLLECTION</p><h1 className="mt-3 font-display text-5xl capitalize">{title}</h1><div className="mt-8"><SearchPanel initial={q}/></div></div></div><SearchResults items={listings} initialQuery={q} category={category} initialFilters={sp}/></main>;
+ return <main className="min-h-screen bg-pearl pb-20 pt-28"><div className="bg-sand px-5 py-12 sm:px-8"><div className="mx-auto max-w-7xl"><p className="eyebrow">THE COLLECTION</p><h1 className="mt-3 font-display text-5xl capitalize">{title}</h1><div className="mt-8"><SearchPanel initial={q} basePath={`/${category}`}/></div></div></div><SearchResults items={listings} initialQuery={q} category={category} initialFilters={sp}/></main>;
 }
