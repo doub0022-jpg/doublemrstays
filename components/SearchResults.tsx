@@ -34,8 +34,8 @@ export default function SearchResults({items,initialQuery="",category,resolvedLo
    if(beds&&(l.bedrooms??0)<Number(beds))return false;
    if(guests&&l.capacity<Number(guests))return false;
    if(amenities.some(a=>!l.features.some(f=>norm(f)===norm(a))))return false;
-   if(vibes.some(v=>!l.features.some(f=>norm(f).includes(norm(v)))))return false;
-   if(instant&&!(l as Listing&{instantBook?:boolean}).instantBook)return false;
+   if(vibes.some(v=>!l.vibes?.includes(v)))return false;
+   if(instant&&!l.instantBook)return false;
    return l.status!=="unavailable";
   });
   return [...found].sort((a,b)=>sort==="price-low"?a.price-b.price:sort==="price-high"?b.price-a.price:0);
