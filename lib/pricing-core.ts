@@ -1,0 +1,11 @@
+import { CHECKOUT_DEFAULTS } from "@/content/business";
+export type AddOnSelection={id:string;quantity:number};
+export type PriceQuote={currency:"NGN";nights:number;nightlyRateKobo:number;accommodationKobo:number;cleaningFeeKobo:number;serviceFeeKobo:number;refundableDepositKobo:number;addOns:{id:string;label:string;quantity:number;unitKobo:number;totalKobo:number}[];addOnsKobo:number;taxableSubtotalKobo:number;taxKobo:number;totalKobo:number};
+export type CheckoutSettings={cleaningFeeKobo?:number;serviceFeeBasisPoints?:number;refundableDepositKobo?:number;taxBasisPoints?:number;addOns?:{id:string;label:string;priceKobo:number;enabled:boolean}[]};
+export function calculatePrice(input:{nightlyRateKobo:number;nights:number;settings?:CheckoutSettings;selectedAddOns?:AddOnSelection[]}):PriceQuote{
+ const {nightlyRateKobo,nights}=input;if(!Number.isSafeInteger(nightlyRateKobo)||nightlyRateKobo<0||!Number.isInteger(nights)||nights<1||nights>365)throw new Error("Invalid pricing inputs");
+ const s=input.settings??{};const addOns=(input.selectedAddOns??[]).map(selection=>{const item=(s.addOns??[]).find(a=>a.id===selection.id&&a.enabled);if(!item||!Number.isInteger(selection.quantity)||selection.quantity<1||selection.quantity>20)throw new Error("Invalid add-on selection");return{id:item.id,label:item.label,quantity:selection.quantity,unitKobo:item.priceKobo,totalKobo:item.priceKobo*selection.quantity};});
+ const accommodationKobo=nightlyRateKobo*nights,cleaningFeeKobo=s.cleaningFeeKobo??CHECKOUT_DEFAULTS.cleaningFeeKobo,refundableDepositKobo=s.refundableDepositKobo??CHECKOUT_DEFAULTS.refundableDepositKobo;
+ const serviceFeeKobo=Math.round((accommodationKobo+cleaningFeeKobo)*(s.serviceFeeBasisPoints??CHECKOUT_DEFAULTS.serviceFeeBasisPoints)/10000),addOnsKobo=addOns.reduce((sum,a)=>sum+a.totalKobo,0),taxableSubtotalKobo=accommodationKobo+cleaningFeeKobo+serviceFeeKobo+addOnsKobo,taxKobo=Math.round(taxableSubtotalKobo*(s.taxBasisPoints??CHECKOUT_DEFAULTS.taxBasisPoints)/10000);
+ return{currency:"NGN",nights,nightlyRateKobo,accommodationKobo,cleaningFeeKobo,serviceFeeKobo,refundableDepositKobo,addOns,addOnsKobo,taxableSubtotalKobo,taxKobo,totalKobo:taxableSubtotalKobo+refundableDepositKobo+taxKobo};
+}
