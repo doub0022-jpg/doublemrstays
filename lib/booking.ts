@@ -5,7 +5,7 @@ export { newReference };
 export async function createBookingHold(input:{listingId:string;start:Date;end:Date;guests:number;guestName:string;guestEmail:string;guestPhone:string;customerId?:string|null;quote:unknown;totalKobo:number;policy:"flexible"|"moderate"|"strict"}){
  const expiresAt=new Date(Date.now()+15*60*1000);
  return db.$transaction(async tx=>{
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.listingId}))`;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${input.listingId}))`;
   await tx.booking.updateMany({where:{listingId:input.listingId,status:"HELD",holdExpiresAt:{lte:new Date()}},data:{status:"CANCELLED",holdExpiresAt:null}});
   const blocked=await tx.availabilityBlock.count({where:{listingId:input.listingId,start:{lt:input.end},end:{gt:input.start}}});
   if(blocked)throw new Error("DATES_UNAVAILABLE");
