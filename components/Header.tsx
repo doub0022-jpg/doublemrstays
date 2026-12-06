@@ -10,6 +10,7 @@ export default function Header() {
         </nav>
         <div className="flex items-center gap-3">
           <Link href="/search" className="text-sm underline-offset-4 hover:underline">Search</Link>
+          <Link href="/account" className="text-sm underline-offset-4 hover:underline">My account</Link>
           <Link href="/concierge" className="btn-gold">Book / Enquire</Link>
           <details className="relative xl:hidden">
             <summary className="btn-ghost list-none" aria-label="Menu">Menu</summary>
