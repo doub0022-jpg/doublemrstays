@@ -70,6 +70,7 @@ const config = {
       boxShadow: {
         soft: "0 8px 28px rgba(11, 19, 32, 0.06)",
         card: "0 16px 48px rgba(11, 19, 32, 0.09)",
+        e3: "0 20px 56px rgba(11, 19, 32, 0.14)",
         floating: "0 24px 64px rgba(11, 19, 32, 0.14)",
         glow: "0 16px 64px rgba(242, 160, 123, 0.24)",
       },
