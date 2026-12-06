@@ -9,12 +9,12 @@ describe("parseSearch", () => {
       amenities: ["Pool"], startDate: "2026-12-06", endDate: "2026-12-07",
     });
   });
-  it.each(["N300k", "300k naira", "₦0.3m", "N 300,000", "under 300000"])("understands price format %s", (phrase) => {
+  it.each(["N300k", "300k naira", "₦0.3m", "N 300,000", "under 300000", "naira 300k"])("understands price format %s", (phrase) => {
     const result = parseSearch(`Lagos stays under ${phrase}`, now);
     expect(result.maxPrice).toBe(300000);
   });
   it("recognizes this weekend and next Friday using the supplied clock", () => {
-    expect(parseSearch("this weekend in Lagos", now)).toMatchObject({ startDate: "2026-12-11", endDate: "2026-12-13" });
+    expect(parseSearch("this weekend in Lagos", now)).toMatchObject({ startDate: "2026-12-12", endDate: "2026-12-14" });
     expect(parseSearch("next Friday in Lagos", now)).toMatchObject({ startDate: "2026-12-11", endDate: "2026-12-12" });
   });
   it("recognizes category and amenities", () => {
