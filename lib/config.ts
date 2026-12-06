@@ -6,7 +6,7 @@ export const SITE = {
 };
 export const NAV = [
   ["Home", "/"], ["Stays", "/stays"], ["Cars", "/cars"], ["Yachts", "/yachts"],
-  ["Experiences", "/experiences"], ["Destinations", "/destinations"], ["Concierge", "/concierge"],
+  ["Experiences", "/experiences"], ["Destinations", "/destinations"], ["Concierge", "/concierge"], ["Membership", "/membership"], ["The Lagos Edit", "/lagos-edit"],
   ["About Us", "/about"], ["Contact", "/contact"],
 ] as const;
 export const waLink = (text: string) =>
