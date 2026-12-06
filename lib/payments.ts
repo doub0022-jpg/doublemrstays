@@ -12,21 +12,43 @@ async function verifiedTotal(bookingId:string){
 export async function initPaystack(bookingId:string,kind:"deposit"|"full"){
  if(!paymentsEnabled())throw new Error("Payments are not enabled");
  const b=await db.booking.findUniqueOrThrow({where:{id:bookingId},include:{customer:true}});
- if(!["APPROVED","DEPOSIT_PAID"].includes(b.status) || !b.totalKobo)throw new Error("Booking not approved for payment");
+ if(!["APPROVED","DEPOSIT_PAID"].includes(b.status)||!b.totalKobo)throw new Error("Booking not approved for payment");
  const paid=await verifiedTotal(b.id);
- if(kind==="deposit" && (b.status!=="APPROVED" || paid.hasDeposit))throw new Error("A deposit has already been paid");
+ if(kind==="deposit"&&(b.status!=="APPROVED"||paid.hasDeposit))throw new Error("A deposit has already been paid");
  const amount=kind==="deposit"?Math.round(b.totalKobo*0.3):b.totalKobo-paid.total;
  if(!Number.isSafeInteger(amount)||amount<=0)throw new Error("No payment balance is due");
+ const pending=await db.payment.findFirst({where:{bookingId:b.id,verifiedAt:null}});
+ if(pending){
+  if(pending.provider==="paystack"&&pending.kind===kind&&pending.amountKobo===amount&&pending.checkoutUrl)return {authorization_url:pending.checkoutUrl,reference:pending.providerRef};
+  throw new Error("A payment attempt is already being prepared or needs review. Please retry shortly or contact the concierge team.");
+ }
  const reference=b.reference+"-"+kind+"-"+Date.now();
- const response=await fetch("https://api.paystack.co/transaction/initialize",{
-  method:"POST",
-  headers:{Authorization:"Bearer "+process.env.PAYSTACK_SECRET_KEY,"Content-Type":"application/json"},
-  body:JSON.stringify({email:b.customer.email,amount,reference,currency:"NGN",...(process.env.NEXT_PUBLIC_SITE_URL?{callback_url:process.env.NEXT_PUBLIC_SITE_URL+"/payment/return"}:{})}),
-  cache:"no-store"
- });
- const payload=await response.json().catch(()=>null);
- if(!response.ok||!payload?.status||!payload?.data?.authorization_url||payload?.data?.reference!==reference)throw new Error("Payment provider could not initialize this transaction");
- return payload.data as {authorization_url:string;reference:string};
+ try{
+  await db.$transaction(async(tx)=>{
+   const inFlight=await tx.payment.findFirst({where:{bookingId:b.id,verifiedAt:null}});
+   if(inFlight)throw new Error("A payment attempt is already in progress");
+   await tx.payment.create({data:{bookingId:b.id,provider:"paystack",providerRef:reference,amountKobo:amount,kind,checkoutUrl:null}});
+  },{isolationLevel:"Serializable"});
+ }catch{
+  const inFlight=await db.payment.findFirst({where:{bookingId:b.id,verifiedAt:null}});
+  if(inFlight?.provider==="paystack"&&inFlight.kind===kind&&inFlight.amountKobo===amount&&inFlight.checkoutUrl)return {authorization_url:inFlight.checkoutUrl,reference:inFlight.providerRef};
+  throw new Error("A payment attempt is already being prepared. Please retry shortly.");
+ }
+ try{
+  const response=await fetch("https://api.paystack.co/transaction/initialize",{
+   method:"POST",
+   headers:{Authorization:"Bearer "+process.env.PAYSTACK_SECRET_KEY,"Content-Type":"application/json"},
+   body:JSON.stringify({email:b.customer.email,amount,reference,currency:"NGN",...(process.env.NEXT_PUBLIC_SITE_URL?{callback_url:process.env.NEXT_PUBLIC_SITE_URL+"/payment/return"}:{})}),
+   cache:"no-store"
+  });
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok||!payload?.status||!payload?.data?.authorization_url||payload?.data?.reference!==reference)throw new Error("Payment provider could not initialize this transaction");
+  await db.payment.update({where:{providerRef:reference},data:{checkoutUrl:payload.data.authorization_url}});
+  return payload.data as {authorization_url:string;reference:string};
+ }catch(error){
+  await db.payment.deleteMany({where:{providerRef:reference,verifiedAt:null}}).catch(()=>({count:0}));
+  throw error instanceof Error?error:new Error("Payment initialization failed");
+ }
 }
 
 export async function verifyPaystack(reference:string){
