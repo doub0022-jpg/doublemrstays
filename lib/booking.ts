@@ -13,3 +13,12 @@ export async function createBookingHold(input:{listingId:string;start:Date;end:D
   return tx.booking.update({where:{id:pending.id},data:{status:"HELD"}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }
+
+const HOLDING = ["HELD","PAID","CONFIRMED","DEPOSIT_PAID","APPROVED"] as const;
+export async function isAvailable(listingId:string,start:Date,end:Date){
+ const [blocks,bookings]=await Promise.all([
+  db.availabilityBlock.count({where:{listingId,start:{lt:end},end:{gt:start}}}),
+  db.booking.count({where:{listingId,status:{in:[...HOLDING]},start:{lt:end},end:{gt:start},OR:[{status:{not:"HELD"}},{holdExpiresAt:{gt:new Date()}}]}})
+ ]);
+ return blocks+bookings===0;
+}
