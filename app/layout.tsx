@@ -5,7 +5,7 @@ import DemoBanner from "@/components/DemoBanner";
 import CookieNotice from "@/components/CookieNotice";
 import { SITE, waLink } from "@/lib/config";
 import "./globals.css";
-const baseUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://www.example.com").replace(/\/$/,"");
+const baseUrl=(process.env.NEXT_PUBLIC_APP_URL||process.env.NEXT_PUBLIC_SITE_URL||"https://doublemrstays.vercel.app").replace(/\/$/,"");
 const instrumentSerif=Instrument_Serif({weight:"400",style:["normal","italic"],subsets:["latin"],variable:"--font-instrument-serif",display:"swap"});
 const manrope=Manrope({subsets:["latin"],variable:"--font-manrope",display:"swap"});
 export const metadata:Metadata={
