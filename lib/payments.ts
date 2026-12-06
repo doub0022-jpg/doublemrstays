@@ -20,10 +20,15 @@ export async function initPaystack(bookingId:string,kind:"deposit"|"full"){
  if(kind==="deposit"&&(b.status!=="APPROVED"||paid.hasDeposit))throw new Error("A deposit has already been paid");
  const amount=kind==="deposit"?Math.round(b.totalKobo*0.3):b.totalKobo-paid.total;
  if(!Number.isSafeInteger(amount)||amount<=0)throw new Error("No payment balance is due");
- const pending=await db.payment.findFirst({where:{bookingId:b.id,verifiedAt:null}});
+ let pending=await db.payment.findFirst({where:{bookingId:b.id,verifiedAt:null}});
  if(pending){
   if(pending.provider==="paystack"&&pending.kind===kind&&pending.amountKobo===amount&&pending.checkoutUrl)return {authorization_url:pending.checkoutUrl,reference:pending.providerRef};
-  throw new Error("A payment attempt is already being prepared or needs review. Please retry shortly or contact the concierge team.");
+  if(!pending.checkoutUrl&&Date.now()-pending.createdAt.getTime()>5*60*1000){
+   await db.payment.delete({where:{providerRef:pending.providerRef}});
+   pending=null;
+  }else{
+   throw new Error("A payment attempt is already being prepared or needs review. Please retry shortly or contact the concierge team.");
+  }
  }
  const reference=b.reference+"-"+kind+"-"+Date.now();
  try{
