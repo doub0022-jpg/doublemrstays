@@ -27,9 +27,9 @@ INSERT INTO public.site_settings(key,value) VALUES ('checkout', jsonb_build_obje
 -- Existing statuses that represent confirmed/paid inventory are protected. New holds are
 -- explicitly expired to CANCELLED before every insert, then constrained at the database.
 ALTER TABLE public."Booking" ADD CONSTRAINT booking_no_overlapping_active_dates
- EXCLUDE USING gist ("listingId" WITH =, tstzrange("start","end",'[)') WITH &&)
- WHERE ("status" IN ('HELD','PAID','CONFIRMED','DEPOSIT_PAID','APPROVED'));
-CREATE INDEX IF NOT EXISTS booking_hold_expiry_idx ON public."Booking" ("holdExpiresAt") WHERE "status"='HELD';
+ EXCLUDE USING gist ("listingId" WITH =, tsrange("start","end",'[)') WITH &&)
+ WHERE ("status"::text IN ('HELD','PAID','CONFIRMED','DEPOSIT_PAID','APPROVED'));
+CREATE INDEX IF NOT EXISTS booking_hold_expiry_idx ON public."Booking" ("holdExpiresAt") WHERE "status"::text='HELD';
 ALTER TABLE public.payment_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payment_events FROM anon, authenticated;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
