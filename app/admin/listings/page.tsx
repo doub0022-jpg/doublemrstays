@@ -1,12 +1,2 @@
-import Link from "next/link";
-import { db } from "@/lib/db";
-import { deleteListing } from "../actions";
-export default async function Listings() {
-  const rows = await db.listing.findMany({ include: { destination: true }, orderBy: { title: "asc" } });
-  return (<div><div className="mb-6 flex items-center justify-between"><h1 className="text-3xl">Listings</h1><Link href="/admin/listings/new" className="btn-dark">Add listing</Link></div>
-    <ul className="divide-y divide-charcoal/10 bg-white">{rows.map((r) => (<li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-      <span>{r.title} · {r.category.toLowerCase()} · {r.destination.name} · {r.verified ? "Live" : "Hidden"}</span>
-      <span className="flex gap-2"><Link href={`/admin/listings/${r.id}`} className="btn-dark">Edit</Link>
-        <form action={deleteListing}><input type="hidden" name="id" value={r.id} /><button className="btn border border-charcoal/30">Delete</button></form></span></li>))}</ul>
-    {rows.length === 0 && <p className="text-charcoal/70">No listings yet. Add your first verified listing.</p>}</div>);
-}
+import Link from "next/link";import{db}from"@/lib/db";import{deleteListing}from"../actions";import{requireModule}from"@/lib/auth";
+export default async function Listings(){await requireModule("listings");const rows=await db.listing.findMany({include:{destination:true},orderBy:{title:"asc"}});return <section><div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="eyebrow">INVENTORY</p><h1 className="mt-2 font-display text-4xl">Listings</h1></div><Link href="/admin/listings/new" className="btn btn-dark">Add listing +</Link></div><div className="overflow-x-auto rounded-xl border border-dune bg-pearl"><table className="w-full min-w-[720px] text-left text-sm"><thead className="sticky top-0 bg-sand text-[10px] uppercase tracking-widest text-slate"><tr><th className="p-4">Listing</th><th className="p-4">Category</th><th className="p-4">Destination</th><th className="p-4">Price</th><th className="p-4">Visibility</th><th className="p-4">Actions</th></tr></thead><tbody>{rows.map(r=><tr key={r.id} className="border-t border-dune"><td className="p-4 font-medium">{r.title}</td><td className="p-4">{r.category.toLowerCase()}</td><td className="p-4">{r.destination.name}</td><td className="p-4">₦{(r.priceKobo/100).toLocaleString("en-NG")} / {r.unit}</td><td className="p-4">{r.verified?"Published":"Hidden"}</td><td className="p-4"><div className="flex gap-2"><Link href={"/admin/listings/"+r.id} className="underline">Edit</Link><form action={deleteListing}><input type="hidden" name="id" value={r.id}/><button className="text-sunset-deep underline">Delete</button></form></div></td></tr>)}</tbody></table>{!rows.length&&<p className="p-6 text-sm text-slate">No listings yet.</p>}</div></section>}
