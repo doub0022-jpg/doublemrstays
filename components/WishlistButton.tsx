@@ -11,7 +11,7 @@ function readSaved(): string[] {
 export default function WishlistButton({ listingId, title }: { listingId: string; title: string }) {
   const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
-  useEffect(() => { setSaved(readSaved().includes(listingId)); setReady(true); }, [listingId]);
+  useEffect(() => {\n    let active = true;\n    setSaved(readSaved().includes(listingId)); setReady(true);\n    fetch(`/api/wishlist?listingId=${encodeURIComponent(listingId)}`).then(async (response) => {\n      if (!response.ok) return;\n      const data = await response.json();\n      if (active && typeof data.saved === "boolean") setSaved(data.saved);\n    }).catch(() => {});\n    return () => { active = false; };\n  }, [listingId]);
 
   async function toggle() {
     const next = !saved;
