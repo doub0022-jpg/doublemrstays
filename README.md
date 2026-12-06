@@ -18,7 +18,7 @@ Open `http://localhost:3000`.
 - Stays, mobility, cruises, experiences, destination and Lagos Edit pages.
 - Listing detail and enquiry flows.
 - Customer authentication and an account area showing booking status, total, verified payments and outstanding balance.
-- Customer booking requests; administrator review and approval with a serializable availability recheck.
+- Customer booking requests; administrator review and approval with a serializable availability recheck. Customers can cancel unapproved requests or submit cancellation reviews for approved/paid bookings.
 - Admin dashboard for listings, bookings, enquiries, customers and destinations.
 - Paystack checkout for a 30% deposit followed by the outstanding balance; payment status is verified server-side against Paystack, with signed webhooks and duplicate-event handling.
 - Saved collection, comparison of up to three listings and a trip-planning scratchpad. These three tools store their data locally on the current device and do not sync between devices.
