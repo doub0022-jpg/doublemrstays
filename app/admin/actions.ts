@@ -1,8 +1,8 @@
 "use server";
 import {redirect} from "next/navigation";import{revalidatePath}from"next/cache";
-import{requireRole,type AdminRole}from"@/lib/auth";import{db}from"@/lib/db";import{isAvailable}from"@/lib/booking";import{TRANSITIONS}from"@/lib/transitions";import{supabaseAdmin}from"@/lib/supabase/admin";import type{BookingStatus,Category}from"@prisma/client";
+import{requireRole}from"@/lib/auth";import{db}from"@/lib/db";import{isAvailable}from"@/lib/booking";import{TRANSITIONS}from"@/lib/transitions";import{supabaseAdmin}from"@/lib/supabase/admin";import type{BookingStatus,Category}from"@prisma/client";
 const s=(fd:FormData,k:string)=>String(fd.get(k)??"").trim();
-async function audit(context:{user:{id:string;email?:string};membership:{role:AdminRole}},action:string,entity:string,entityId:string|null,metadata:Record<string,unknown>={}){
+async function audit(context:{user:{id:string;email?:string};membership:{role:string}},action:string,entity:string,entityId:string|null,metadata:Record<string,unknown>={}){
  await db.auditLog.create({data:{actorAuthUserId:context.user.id,actorEmail:context.user.email??"unknown",actorRole:context.membership.role,action,entity,entityId,metadata:JSON.parse(JSON.stringify(metadata))}});
 }
 const ownerManager=["owner","manager"] as const;
