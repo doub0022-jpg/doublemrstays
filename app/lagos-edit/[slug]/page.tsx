@@ -16,7 +16,7 @@ export default async function GuideArticle({params}:{params:Promise<{slug:string
  const guide=await db.guide.findFirst({where:{slug,published:true}});
  if(!guide)notFound();
  const related=await db.listing.findMany({where:{verified:true,category:"STAYS",destination:{name:"Lagos"}},take:3,orderBy:{title:"asc"}});
- const paragraphs=guide.body.split(/\\r?\\n\\s*\\r?\\n/);
+ const paragraphs=guide.body.split(/\r?\n\s*\r?\n/);
  return <main className="bg-pearl pb-24 pt-28"><article className="mx-auto max-w-5xl px-5">
   <Link href="/lagos-edit" className="eyebrow">← THE LAGOS EDIT</Link>
   <header className="mx-auto max-w-4xl py-12 text-center"><p className="eyebrow">{guide.category}{guide.isDemo?" · DEMO EDITORIAL":""}</p><h1 className="mt-5 font-display text-5xl leading-[1.04] sm:text-7xl">{guide.title}</h1><p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-slate">{guide.excerpt}</p></header>
