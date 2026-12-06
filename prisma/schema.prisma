@@ -54,6 +54,9 @@ model Listing {
   verified      Boolean            @default(false)
   instantBook   Boolean            @default(false)
   vibes         String[]           @default([])
+  details       Json?
+  houseRules    String[]           @default([])
+  policies      Json?
   destinationId String
 
   destination   Destination        @relation(fields: [destinationId], references: [id])
