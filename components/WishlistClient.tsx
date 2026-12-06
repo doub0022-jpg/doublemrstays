@@ -1,0 +1,6 @@
+ "use client";
+import { useEffect,useState } from "react";
+import type { Listing } from "@/lib/types";
+import ListingCard from "@/components/ListingCard";
+const KEY="doublemrstays:saved-listings:v1";
+export default function WishlistClient({listings}:{listings:Listing[]}){const [ids,setIds]=useState<string[]>([]);useEffect(()=>{const sync=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");setIds(Array.isArray(v)?v.filter((x):x is string=>typeof x==="string"):[]);}catch{setIds([]);}};sync();window.addEventListener("storage",sync);window.addEventListener("doublemrstays:saved-change",sync);return()=>{window.removeEventListener("storage",sync);window.removeEventListener("doublemrstays:saved-change",sync);};},[]);const saved=listings.filter(l=>ids.includes(l.id));return saved.length?<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{saved.map(l=><ListingCard key={l.id} l={l}/>)}</div>:<div className="border border-charcoal/10 bg-white p-8"><h2 className="text-2xl">Your saved collection is empty.</h2><p className="mt-3 text-sm text-charcoal/65">Use the save control on any listing to keep it here. Saved items stay on this device.</p><a href="/stays" className="btn-dark mt-6">Explore stays</a></div>;}
