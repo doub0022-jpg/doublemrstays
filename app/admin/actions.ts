@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { supabaseServer } from "@/lib/supabase/server";
-import { isAvailable } from "@/lib/booking";
 import { TRANSITIONS } from "@/lib/transitions";
 import type { BookingStatus, Category } from "@prisma/client";
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
