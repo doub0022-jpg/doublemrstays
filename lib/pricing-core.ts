@@ -1,4 +1,4 @@
-import { CHECKOUT_DEFAULTS } from "@/content/business";
+import { CHECKOUT_DEFAULTS } from "../content/business";
 export type AddOnSelection={id:string;quantity:number};
 export type PriceQuote={currency:"NGN";nights:number;nightlyRateKobo:number;accommodationKobo:number;cleaningFeeKobo:number;serviceFeeKobo:number;refundableDepositKobo:number;addOns:{id:string;label:string;quantity:number;unitKobo:number;totalKobo:number}[];addOnsKobo:number;taxableSubtotalKobo:number;taxKobo:number;totalKobo:number};
 export type CheckoutSettings={cleaningFeeKobo?:number;serviceFeeBasisPoints?:number;refundableDepositKobo?:number;taxBasisPoints?:number;addOns?:{id:string;label:string;priceKobo:number;enabled:boolean}[]};
