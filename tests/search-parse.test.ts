@@ -4,7 +4,7 @@ import { parseSearch } from "../lib/search/parse";
 const now = new Date(2026, 11, 6, 9, 0, 0);
 describe("parseSearch", () => {
   it("parses the example request into structured filters", () => {
-    expect(parseSearch("2-bed in Lekki with pool for 4 guests under ₦300k tonight", now)).toMatchObject({
+    expect(parseSearch("2-bed in Lekki with pool for 4 under ₦300k tonight", now)).toMatchObject({
       type: "stays", location: "Lekki", bedrooms: 2, guests: 4, maxPrice: 300000,
       amenities: ["Pool"], startDate: "2026-12-06", endDate: "2026-12-07",
     });
