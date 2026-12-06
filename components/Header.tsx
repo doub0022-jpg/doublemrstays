@@ -1,23 +1,21 @@
 import Link from "next/link";
 import { NAV } from "@/lib/config";
 export default function Header() {
-  return (
-    <header className="absolute inset-x-0 top-0 z-20 text-ivory">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-        <Link href="/" className="font-serif text-xl tracking-[0.2em]">DOUBLEMRSTAYS</Link>
-        <nav aria-label="Main" className="hidden items-center gap-6 text-sm xl:flex">
-          {NAV.slice(1).map(([l, h]) => <Link key={h} href={h} className="hover:text-gold">{l}</Link>)}
-        </nav>
-        <div className="flex items-center gap-3">
-          <Link href="/concierge" className="btn-gold">Book / Enquire</Link>
-          <details className="relative xl:hidden">
-            <summary className="btn-ghost list-none" aria-label="Menu">Menu</summary>
-            <nav aria-label="Mobile" className="absolute right-0 mt-2 w-56 bg-emerald-deep p-4 shadow-xl">
-              {NAV.map(([l, h]) => <Link key={h} href={h} className="block py-2 text-sm hover:text-gold">{l}</Link>)}
-            </nav>
-          </details>
-        </div>
-      </div>
-    </header>
-  );
+ return <header className="relative z-30 border-b border-ivory/10 bg-[#173D32] text-ivory">
+  <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-6">
+   <Link href="/" aria-label="DOUBLEMRSTAYS home" className="font-serif text-lg tracking-[.18em] sm:text-xl">DOUBLEMRSTAYS</Link>
+   <nav aria-label="Main navigation" className="hidden items-center gap-5 text-xs tracking-wide xl:flex">
+    {NAV.slice(1).map(([label,href])=><Link key={href} href={href} className="transition-colors hover:text-[#D5BC8C]">{label}</Link>)}
+   </nav>
+   <div className="flex items-center gap-3">
+    <Link href="/concierge" className="inline-flex min-h-11 items-center bg-[#C5A46D] px-4 text-[10px] font-semibold uppercase tracking-wider text-[#242424] transition-colors hover:bg-[#E0C99D] sm:px-5">Book / Enquire</Link>
+    <details className="relative xl:hidden">
+     <summary className="inline-flex min-h-11 cursor-pointer list-none items-center border border-ivory/50 px-4 text-xs">Menu</summary>
+     <nav aria-label="Mobile navigation" className="absolute right-0 top-full mt-2 w-60 border border-ivory/10 bg-[#173D32] p-4 shadow-xl">
+      {NAV.map(([label,href])=><Link key={href} href={href} className="block border-b border-ivory/10 py-3 text-sm last:border-0 hover:text-[#D5BC8C]">{label}</Link>)}
+     </nav>
+    </details>
+   </div>
+  </div>
+ </header>;
 }
