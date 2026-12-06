@@ -100,10 +100,10 @@ export function parseSearch(input: string, now: Date): ParsedSearch {
     result.endDate = dateKey(addDays(today, 1));
   } else if (/\bthis\s+weekend\b/i.test(text)) {
     const day = today.getDay();
-    const toFriday = (5 - day + 7) % 7 || 7;
-    const friday = addDays(today, toFriday);
-    result.startDate = dateKey(friday);
-    result.endDate = dateKey(addDays(friday, 2));
+    const toSaturday = (6 - day + 7) % 7 || 7;
+    const saturday = addDays(today, toSaturday);
+    result.startDate = dateKey(saturday);
+    result.endDate = dateKey(addDays(saturday, 2));
   } else {
     const nextFriday = /\bnext\s+friday\b/i.test(text);
     if (nextFriday) {
