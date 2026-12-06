@@ -1,3 +1,5 @@
+import type {Metadata} from "next";
+export const metadata:Metadata={title:"My account",robots:{index:false,follow:false}};
 import { getCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { logout } from "@/app/login/actions";
