@@ -20,6 +20,13 @@ enum Role {
   ADMIN
 }
 
+enum AdminRole {
+  owner
+  manager
+  concierge
+  editor
+}
+
 enum BookingStatus {
   PENDING
   HELD
@@ -61,6 +68,7 @@ model Listing {
   houseRules    String[]           @default([])
   policies      Json?
   destinationId String
+  updatedAt     DateTime           @updatedAt
 
   destination   Destination        @relation(fields: [destinationId], references: [id])
   blocks        AvailabilityBlock[]
@@ -176,6 +184,7 @@ model ConciergeRequest {
   email     String
   phone     String
   details   String?
+  internalNotes String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
