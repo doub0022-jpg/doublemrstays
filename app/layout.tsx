@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import Header from "@/components/Header";
 import DemoBanner from "@/components/DemoBanner";
+import NewsletterSignup from "@/components/NewsletterSignup";
 import { SITE, waLink } from "@/lib/config";
 import "./globals.css";
 
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-6">
             <div><p className="font-serif text-lg tracking-widest text-gold">{SITE.name}</p><p className="mt-2 text-xs text-ivory/55">Stay well. Travel beautifully.</p></div>
             <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2"><a href="/legal/terms">Terms</a><a href="/legal/privacy">Privacy</a><a href="/legal/cancellation">Cancellation</a><a href="/legal/faq">FAQ</a></nav>
-            <p><a className="underline" href={`mailto:${SITE.email}`}>{SITE.email}</a> · <a className="underline" href={waLink("Hello DOUBLEMRSTAYS")}>WhatsApp</a></p>
+            <div><p><a className="underline" href={`mailto:${SITE.email}`}>{SITE.email}</a> · <a className="underline" href={waLink("Hello DOUBLEMRSTAYS")}>WhatsApp</a></p><div className="mt-7"><NewsletterSignup /></div></div>
           </div>
           <p className="mx-auto mt-8 max-w-7xl border-t border-ivory/15 pt-5 text-[10px] text-ivory/45">© {new Date().getFullYear()} DOUBLEMRSTAYS. All rights reserved.</p>
         </footer>
