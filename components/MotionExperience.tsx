@@ -159,6 +159,13 @@ export default function MotionExperience({ children }: { children: ReactNode }) 
         </div>
       </section>
 
+      <section className="mx-auto max-w-7xl px-6 py-16 sm:py-20" data-reveal>
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="section-kicker">AT YOUR SERVICE</p><h2 className="display-heading">What shall we <em>arrange?</em></h2></div><Link href="/concierge" className="text-sm underline underline-offset-4">All concierge services ↗</Link></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[["airport-pickup","✈","Airport pickup"],["private-chef","♨","Private chef"],["security-escort","◇","Security escort"],["table-reservation","♧","Table reservation"],["yacht-day","⌁","Yacht day"],["celebration-setup","✳","Celebration set-up"],["custom","＋","Something else"]].map(([key,icon,label])=><Link key={key} href={"/concierge?service="+key} className="flex items-center gap-4 border border-dune bg-white p-5 transition hover:-translate-y-1 hover:border-sunset"><span className="text-2xl text-sunset">{icon}</span><span className="font-display text-xl">{label}</span><span className="ml-auto text-slate">↗</span></Link>)}
+        </div>
+      </section>
+
       <section className="closing-cta relative overflow-hidden bg-[#eae3d5] px-6 py-24 text-center sm:py-32"><div className="floral-scramble" aria-hidden="true"><i>✳</i><i>✽</i><i>✿</i><i>✳</i><i>✽</i></div><div className="relative z-10 mx-auto max-w-3xl" data-reveal><div className="section-kicker">YOUR TIME. YOUR TERMS.</div><h2 className="display-heading">Shall we make<br /><em>something happen?</em></h2><p className="mx-auto mt-6 max-w-lg text-sm leading-7 text-charcoal/65">Share the vision. We will help bring the right people, places and experiences together.</p><Link href="/concierge" className="btn-dark mt-8">Start planning ↗</Link></div></section>
     </>
   );
