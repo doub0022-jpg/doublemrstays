@@ -7,12 +7,13 @@ test("homepage presents the DOUBLEMRSTAYS collection",async({page})=>{
 });
 test("saved listings can be added and viewed",async({page})=>{
  await page.goto("/stays");
+ const title=await page.locator("article h3").first().innerText();
  const save=page.getByRole("button",{name:"♡ Save"}).first();
  await expect(save).toBeVisible();
  await save.click();
  await expect(page.getByRole("button",{name:"Saved ✓"}).first()).toBeVisible();
  await page.goto("/wishlist");
- await expect(page.getByText("Your saved collection is empty.")).toHaveCount(0);
+ await expect(page.locator("article h3").filter({hasText:title})).toBeVisible();
 });
 test("up to three listings can be compared",async({page})=>{
  await page.goto("/stays");
