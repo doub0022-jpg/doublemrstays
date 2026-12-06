@@ -39,7 +39,7 @@ function addDays(date: Date, days: number): Date {
   return copy;
 }
 function parsePrice(input: string): number | undefined {
-  const match = input.match(/(?:₦|\bN\s*)(\d+(?:[,.]\d+)?)\s*(k|m)?|\b(\d+(?:[,.]\d+)?)\s*(k|m)\s*(?:naira)?/i);
+  const match = input.match(/(?:₦|\bN\s*)(\d+(?:[,.]\d+)?)\s*(k|m)?|\b(\d+(?:[,.]\d+)?)\s*(k|m)\s*(?:naira)?|\b(?:under|below|max(?:imum)?|budget|less than)\s*(\d+(?:[,.]\d+)?)/i);
   if (!match) return undefined;
   const amount = Number((match[1] ?? match[3] ?? match[5]).replace(/,/g, ""));
   const suffix = (match[2] ?? match[4] ?? "").toLowerCase();
