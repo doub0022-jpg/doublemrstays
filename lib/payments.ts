@@ -1,52 +1,24 @@
-import { createHmac, timingSafeEqual } from "crypto";
-import { db } from "./db";
-// All verification is server-side. The amount is taken from our database, never from the browser.
-// Card details never touch this app: providers host the payment page.
-export const paymentsEnabled = () => process.env.NEXT_PUBLIC_DEMO_MODE !== "false" ? false : !!(process.env.PAYSTACK_SECRET_KEY || process.env.FLUTTERWAVE_SECRET_KEY);
-export async function initPaystack(bookingId: string, kind: "deposit" | "full") {
-  const b = await db.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { customer: true } });
-  if (b.status !== "APPROVED" || !b.totalKobo) throw new Error("Booking not approved for payment");
-  const amount = kind === "deposit" ? Math.round(b.totalKobo * 0.3) : b.totalKobo; // deposit % is a business decision: confirm before launch
-  const r = await fetch("https://api.paystack.co/transaction/initialize", { method: "POST",
-    headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: b.customer.email, amount, reference: `${b.reference}-${kind}-${Date.now()}`, currency: "NGN" }) });
-  return (await r.json()).data as { authorization_url: string; reference: string };
+import { createHmac,timingSafeEqual,randomBytes } from "crypto";
+import { db } from "@/lib/db";
+export const paymentsEnabled=()=>process.env.NEXT_PUBLIC_DEMO_MODE==="false"&&!!process.env.PAYSTACK_SECRET_KEY;
+export function validPaystackSignature(raw:string,signature:string|null){if(!signature||!process.env.PAYSTACK_SECRET_KEY)return false;const expected=createHmac("sha512",process.env.PAYSTACK_SECRET_KEY).update(raw).digest();let supplied:Buffer;try{supplied=Buffer.from(signature,"hex");}catch{return false;}return expected.length===supplied.length&&timingSafeEqual(expected,supplied);}
+export async function initializePaystack(bookingId:string){
+ const booking=await db.booking.findUnique({where:{id:bookingId}});
+ if(!booking||booking.status!=="HELD"||!booking.holdExpiresAt||booking.holdExpiresAt<=new Date()||!booking.totalKobo||!booking.guestEmail)throw new Error("Booking hold expired or invalid");
+ const reference="DMR-"+booking.reference+"-"+randomBytes(12).toString("hex");
+ const base=process.env.NEXT_PUBLIC_APP_URL||(process.env.VERCEL_URL?"https://"+process.env.VERCEL_URL:"http://localhost:3000");
+ const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({email:booking.guestEmail,amount:booking.totalKobo,currency:"NGN",reference,callback_url:base+"/checkout/confirmation?reference="+encodeURIComponent(reference),metadata:{bookingId:booking.id,bookingReference:booking.reference}})});
+ const result=await response.json();if(!response.ok||!result.status||!result.data?.authorization_url)throw new Error(result.message||"Paystack initialization failed");
+ await db.payment.create({data:{bookingId:booking.id,provider:"paystack",providerRef:reference,amountKobo:booking.totalKobo,kind:"full",status:"pending"}});
+ return {authorizationUrl:result.data.authorization_url,reference};
 }
-export async function verifyPaystack(reference: string) {
-  if (!reference || !process.env.PAYSTACK_SECRET_KEY) return false;
-  const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
-    cache: "no-store",
-  });
-  if (!response.ok) return false;
-  const result = await response.json().catch(() => null);
-  const transaction = result?.data;
-  if (transaction?.status !== "success" || transaction.currency !== "NGN" || transaction.reference !== reference) return false;
-
-  const parts = String(transaction.reference).split("-");
-  const kind = parts[3];
-  if (kind !== "deposit" && kind !== "full") return false;
-  const bookingRef = parts.slice(0, 3).join("-");
-  const booking = await db.booking.findUnique({ where: { reference: bookingRef } });
-  if (!booking?.totalKobo || booking.status !== "APPROVED") return false;
-
-  const expected = kind === "deposit" ? Math.round(booking.totalKobo * 0.3) : booking.totalKobo;
-  // Paystack reports amounts in kobo. Require an exact match; overpayments are not silently accepted.
-  if (!Number.isInteger(transaction.amount) || transaction.amount !== expected) return false;
-
-  await db.payment.upsert({
-    where: { providerRef: reference },
-    update: {},
-    create: { bookingId: booking.id, provider: "paystack", providerRef: reference, amountKobo: transaction.amount, kind, verifiedAt: new Date() },
-  });
-  await db.booking.update({ where: { id: booking.id }, data: { status: kind === "deposit" ? "DEPOSIT_PAID" : "PAID" } });
-  return true;
+export async function verifyPaystack(reference:string){
+ if(!reference||!process.env.PAYSTACK_SECRET_KEY)return false;
+ const payment=await db.payment.findUnique({where:{providerRef:reference},include:{booking:true}});
+ if(!payment||payment.provider!=="paystack")return false;
+ const r=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`},cache:"no-store"});
+ if(!r.ok)return false;const payload=await r.json(),t=payload?.data;
+ if(t?.status!=="success"||t.reference!==reference||t.currency!=="NGN"||t.amount!==payment.amountKobo||t.amount!==payment.booking.totalKobo)return false;
+ await db.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{status:"success",verifiedAt:new Date()}});await tx.booking.updateMany({where:{id:payment.bookingId,status:"HELD"},data:{status:"PAID",holdExpiresAt:null}});await tx.booking.updateMany({where:{id:payment.bookingId,status:"PAID"},data:{status:"CONFIRMED"}});});
+ return true;
 }
-export const validPaystackSignature = (raw: string, sig: string | null) => {
-  if (!sig || !process.env.PAYSTACK_SECRET_KEY) return false;
-  const expected = createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(raw).digest("hex");
-  const supplied = Buffer.from(sig, "utf8");
-  const calculated = Buffer.from(expected, "utf8");
-  return supplied.length === calculated.length && timingSafeEqual(supplied, calculated);
-};
-// Flutterwave: implement verify via GET https://api.flutterwave.com/v3/transactions/{id}/verify with the same amount/currency checks.
