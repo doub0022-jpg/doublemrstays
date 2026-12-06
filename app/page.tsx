@@ -75,7 +75,7 @@ export default async function Home() {
       </section>
 
       <section className="concierge-band">
-        <div className="concierge-inner"><span className="eyebrow eyebrow-light">CONSIDER IT ARRANGED</span><h2>Some things are better<br /><em>left to a good concierge.</em></h2><p>Tell us what you have in mind. We can help bring the right places, people and details together.</p><Link href="/concierge" className="button button-gold">Make an enquiry ↗</Link></div>
+        <div className="concierge-inner"><span className="eyebrow eyebrow-light">CONSIDER IT ARRANGED</span><h2>Some things are better<br /><em>left to a good concierge.</em></h2><p>Tell us what you have in mind. We can help bring the right places, people and details together.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/concierge" className="button button-gold">Make an enquiry ↗</Link><Link href="/plan" className="button button-outline">Plan your trip</Link></div></div>
       </section>
     </main>
   );
