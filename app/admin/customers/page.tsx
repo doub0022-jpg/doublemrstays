@@ -1,5 +1,1 @@
-import { db } from "@/lib/db";
-export default async function Customers() {
-  const rows = await db.customer.findMany({ orderBy: { name: "asc" } });
-  return (<div><h1 className="mb-6 text-3xl">Customers</h1><ul className="divide-y divide-charcoal/10 bg-white">{rows.map((c) => <li key={c.id} className="p-4 text-sm">{c.name} · {c.email} {c.phone ?? ""}</li>)}</ul></div>);
-}
+import{db}from"@/lib/db";import{requireModule}from"@/lib/auth";export default async function Customers(){await requireModule("settings");const rows=await db.customer.findMany({orderBy:{name:"asc"}});return <section><h1 className="font-display text-4xl">Customers</h1><ul className="mt-5 divide-y divide-dune rounded-xl border border-dune bg-pearl">{rows.map(c=><li key={c.id} className="p-4 text-sm">{c.name} · {c.email} {c.phone??""}</li>)}</ul></section>}
