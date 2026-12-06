@@ -2,7 +2,10 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { db } from "./db";
 import { parsePaymentReference } from "./payment-reference";
 
-export const paymentsEnabled=()=>{\n if(process.env.NEXT_PUBLIC_DEMO_MODE!=="false"||!process.env.PAYSTACK_SECRET_KEY||!process.env.NEXT_PUBLIC_SITE_URL)return false;\n try{return new URL(process.env.NEXT_PUBLIC_SITE_URL).protocol==="https:";}catch{return false;}\n};
+export const paymentsEnabled=()=>{
+ if(process.env.NEXT_PUBLIC_DEMO_MODE!=="false"||!process.env.PAYSTACK_SECRET_KEY||!process.env.NEXT_PUBLIC_SITE_URL)return false;
+ try{return new URL(process.env.NEXT_PUBLIC_SITE_URL).protocol==="https:";}catch{return false;}
+};
 
 async function verifiedTotal(bookingId:string){
  const payments=await db.payment.findMany({where:{bookingId,verifiedAt:{not:null}},select:{amountKobo:true,kind:true}});
