@@ -1,16 +1,20 @@
+import Link from "next/link";
 import { getCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { logout } from "@/app/login/actions";
-import { redirect } from "next/navigation";
-export default async function Account() {
-  const c = await getCustomer(); if (!c) redirect("/login");
-  const bookings = await db.booking.findMany({ where: { customerId: c.id }, include: { listing: true }, orderBy: { createdAt: "desc" } });
-  return (<main className="pb-24 pt-32"><div className="mx-auto max-w-4xl px-6">
-    <h1 className="text-4xl">Welcome, {c.name}</h1>
-    <h2 className="mb-4 mt-10 text-2xl">Your booking requests</h2>
-    {bookings.length === 0 ? <p className="text-charcoal/70">No requests yet.</p> : (
-      <ul className="divide-y divide-charcoal/10 bg-white">{bookings.map((b) => (
-        <li key={b.id} className="flex justify-between p-4 text-sm"><span>{b.reference} · {b.listing.title}</span><span className="uppercase tracking-widest text-gold-dark">{b.status.replace("_", " ")}</span></li>))}</ul>)}
-    <form action={logout} className="mt-10"><button className="btn-dark">Sign out</button></form>
-  </div></main>);
+
+export default async function AccountOverview() {
+  const customer = await getCustomer();
+  if (!customer) return null;
+  const [bookings, saved] = await Promise.all([
+    db.booking.count({ where: { customerId: customer.id } }),
+    db.favourite.count({ where: { customerId: customer.id } }),
+  ]);
+  const cards = [
+    { href: "/account/bookings", title: "Your bookings", value: bookings, note: "Track reservation requests and confirmed plans." },
+    { href: "/account/saved", title: "Saved places", value: saved, note: "Return to the listings you have shortlisted." },
+    { href: "/account/profile", title: "Your profile", value: "→", note: "Update your name and contact number." },
+  ];
+  return <section><h1 className="font-display text-4xl">Account overview</h1><p className="mt-2 text-sm text-slate">Your reservations, saved listings and personal details.</p>
+    <div className="mt-7 grid gap-4 md:grid-cols-3">{cards.map((card) => <Link key={card.href} href={card.href} className="rounded-3xl border border-dune bg-white p-6 transition hover:shadow-soft"><p className="text-xs font-bold uppercase tracking-wider text-slate">{card.title}</p><p className="mt-4 font-display text-4xl">{card.value}</p><p className="mt-2 text-sm leading-6 text-slate">{card.note}</p><span className="mt-5 inline-block text-xs font-bold text-sunset-deep">View details →</span></Link>)}</div>
+  </section>;
 }
