@@ -65,6 +65,7 @@ export default async function Home() {
               <div className="destination-copy"><h3>{d.name}</h3><p>{d.note}</p><span aria-hidden="true">↗</span></div>
             </Link>)}
           </div>
+          <Link href="/lagos-edit" className="mt-7 inline-block text-xs tracking-widest text-[#D5BC8C] underline underline-offset-4">EXPLORE THE LAGOS EDIT ↗</Link>
         </div>
       </section>
 
@@ -75,7 +76,7 @@ export default async function Home() {
       </section>
 
       <section className="concierge-band">
-        <div className="concierge-inner"><span className="eyebrow eyebrow-light">CONSIDER IT ARRANGED</span><h2>Some things are better<br /><em>left to a good concierge.</em></h2><p>Tell us what you have in mind. We can help bring the right places, people and details together.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/concierge" className="button button-gold">Make an enquiry ↗</Link><Link href="/plan" className="button button-outline">Plan your trip</Link></div></div>
+        <div className="concierge-inner"><span className="eyebrow eyebrow-light">CONSIDER IT ARRANGED</span><h2>Some things are better<br /><em>left to a good concierge.</em></h2><p>Tell us what you have in mind. We can help bring the right places, people and details together.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/concierge" className="button button-gold">Make an enquiry ↗</Link><Link href="/plan" className="button border border-charcoal/35 text-charcoal hover:bg-charcoal hover:text-ivory">Plan your trip</Link></div></div>
       </section>
     </main>
   );
