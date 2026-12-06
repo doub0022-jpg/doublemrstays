@@ -137,8 +137,8 @@ export default function MotionExperience({ children }: { children: ReactNode }) 
         <div className="mb-12 grid gap-6 md:grid-cols-[1fr_.7fr] md:items-end" data-reveal><h2 className="display-heading">More than a destination.<br /><em>It is the entire experience.</em></h2><p className="max-w-md text-sm leading-7 text-charcoal/65">From the first enquiry to the final detail, we bring the pieces together—so you can simply arrive and enjoy.</p></div>
         <div className="service-collage" data-reveal>
           <Link href="/stays" className="collage-card collage-stay" style={{ backgroundImage: `url(${visualImages.penthouse})` }}><span>01 / STAYS</span><strong>Space to<br />unwind.</strong><b>Explore stays ↗</b></Link>
-          <Link href="/mobility" className="collage-card collage-car" style={{ backgroundImage: `url(${visualImages.car})` }}><span>02 / MOBILITY</span><strong>Move with<br />presence.</strong><b>Discover mobility ↗</b></Link>
-          <Link href="/cruises" className="collage-card collage-yacht" style={{ backgroundImage: `url(${visualImages.yacht})` }}><span>03 / PRIVATE CRUISES</span><strong>Take the<br />scenic route.</strong><b>Explore cruises ↗</b></Link>
+          <Link href="/cars" className="collage-card collage-car" style={{ backgroundImage: `url(${visualImages.car})` }}><span>02 / MOBILITY</span><strong>Move with<br />presence.</strong><b>Discover mobility ↗</b></Link>
+          <Link href="/yachts" className="collage-card collage-yacht" style={{ backgroundImage: `url(${visualImages.yacht})` }}><span>03 / PRIVATE CRUISES</span><strong>Take the<br />scenic route.</strong><b>Explore cruises ↗</b></Link>
         </div>
       </section>
 
