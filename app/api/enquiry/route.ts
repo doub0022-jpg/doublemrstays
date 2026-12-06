@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { SITE } from "@/lib/config";
 const hits=new Map<string,number[]>();
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\u0000-\u001F\u007F]/g,"").trim().slice(0,max):"";
-const htmlEscape=(value:string)=>value.replace(/[&<>"']/g,(ch)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]??ch));
+const htmlEscape=(value:string)=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 export async function POST(req:Request){
  const ip=req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()??"unknown",now=Date.now();
  const recent=(hits.get(ip)??[]).filter(t=>now-t<600_000);
