@@ -33,10 +33,7 @@ export default function HomePage() {
   }), [category, where]);
 
   const toggleSaved = (id: number) => setSaved(current => { const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]; localStorage.setItem("hanny-saved", JSON.stringify(next)); return next; });
-  const search = () => {
-    setNotice(where.trim() ? "Showing matching places around " + where + ". Date availability will be checked when the booking service is connected." : "Explore our handpicked Lagos collection.");
-    document.getElementById("stays")?.scrollIntoView({ behavior: "smooth" });
-  };
+  const search = () => { window.location.href = "/explore?q=" + encodeURIComponent(where.trim()); };
 
   return (
     <main>
