@@ -60,3 +60,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .footer { padding-bottom: 85px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+.field{width:100%;border:1px solid #dce6e8;border-radius:13px;background:#fff;padding:12px 14px;color:#2E3A59;font-size:13px;outline:none}
+.field:focus{border-color:#0F8B8D;box-shadow:0 0 0 3px rgba(15,139,141,.12)}
+.panel{border:1px solid #e5edef;border-radius:20px;background:#fff;padding:22px;box-shadow:0 8px 28px rgba(46,58,89,.035)}
+.panel summary{list-style:none}.panel summary::-webkit-details-marker{display:none}
+a:hover{color:#0F8B8D}
+@media(max-width:760px){.panel{padding:18px}}
