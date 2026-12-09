@@ -3,6 +3,7 @@ export type Listing = {
   title: string;
   area: string;
   type: "Shortlet" | "Apartment" | "Villa" | "Car" | "Cruise";
+  market?: "shortlet" | "long-let" | "sale";
   price: number;
   rating: number;
   reviews: number;
@@ -51,8 +52,8 @@ export const listings: Listing[] = [
   {"id":34,"title":"Sunset cruise for small groups","area":"Lekki-Ikoyi Jetty","type":"Cruise","price":280000,"rating":0,"reviews":0,"beds":0,"baths":0,"guests":8,"image":"photo-1544551763-46a013bb70d5"},
   {"id":35,"title":"Celebration boat experience","area":"Victoria Island Marina","type":"Cruise","price":650000,"rating":0,"reviews":0,"beds":0,"baths":0,"guests":15,"image":"photo-1605281317010-fe5ffe798166"},
   {"id":36,"title":"Family boat outing","area":"Lekki","type":"Cruise","price":350000,"rating":0,"reviews":0,"beds":0,"baths":0,"guests":10,"image":"photo-1500375592092-40eb2168fd21"},
-  {"id":37,"title":"Two-bedroom apartment for long let","area":"Ikate, Lekki","type":"Apartment","price":4200000,"rating":0,"reviews":0,"beds":2,"baths":2,"guests":4,"image":"photo-1600607687920-4e2a09cf159d"},
-  {"id":38,"title":"Three-bedroom family home for sale","area":"Ajah","type":"Villa","price":95000000,"rating":0,"reviews":0,"beds":3,"baths":3,"guests":6,"image":"photo-1600047509807-ba8f99d2cdde"},
-  {"id":39,"title":"Four-bedroom detached home","area":"Lekki County","type":"Villa","price":185000000,"rating":0,"reviews":0,"beds":4,"baths":4,"guests":8,"image":"photo-1613490493576-7fde63acd811"},
-  {"id":40,"title":"Serviced one-bedroom long let","area":"Oniru","type":"Apartment","price":5500000,"rating":0,"reviews":0,"beds":1,"baths":1,"guests":2,"image":"photo-1522708323590-d24dbb6b0267"}
+  {"id":37,"title":"Two-bedroom apartment for long let","area":"Ikate, Lekki","type":"Apartment","market":"long-let","price":4200000,"rating":0,"reviews":0,"beds":2,"baths":2,"guests":4,"image":"photo-1600607687920-4e2a09cf159d"},
+  {"id":38,"title":"Three-bedroom family home for sale","area":"Ajah","type":"Villa","market":"sale","price":95000000,"rating":0,"reviews":0,"beds":3,"baths":3,"guests":6,"image":"photo-1600047509807-ba8f99d2cdde"},
+  {"id":39,"title":"Four-bedroom detached home","area":"Lekki County","type":"Villa","market":"sale","price":185000000,"rating":0,"reviews":0,"beds":4,"baths":4,"guests":8,"image":"photo-1613490493576-7fde63acd811"},
+  {"id":40,"title":"Serviced one-bedroom long let","area":"Oniru","type":"Apartment","market":"long-let","price":5500000,"rating":0,"reviews":0,"beds":1,"baths":1,"guests":2,"image":"photo-1522708323590-d24dbb6b0267"}
 ];
