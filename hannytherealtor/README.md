@@ -71,7 +71,7 @@ Status meanings: **Built** = present and usable in this frontend; **Partial** = 
 - [ ] Brand-aligned cloud map styling via Map ID; prohibit black, gold, yellow and amber styling.
 
 **Concert Finder and event data**
-- [ ] Concerts & Events page with map tab; search artist, venue, city, date range, genre and price.
+- [x] Concerts & Events discovery page shell with list/map tabs, artist/venue query, city and genre controls, Lagos/Abuja/Port Harcourt venue directory, and honest empty state (no fabricated events).\n- [ ] Connect event search to approved admin records; add date-range and ticket-price filters when sourced event data exists.
 - [ ] City rollout: Lagos first, then Abuja, Port Harcourt, Ibadan, Enugu, Kano, Calabar and Benin City.
 - [ ] Event model: title, artists, category, venue name/Google place_id/coordinates/city, start/end/doors times, external ticket URL, image, source, last_verified and status (confirmed/sample).
 - [ ] Pluggable `EventProvider` interface.
