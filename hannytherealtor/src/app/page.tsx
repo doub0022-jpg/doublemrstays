@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, Heart, Star, MapPin, BedDouble, Bath, Users, ArrowRight, Menu, UserRound, CarFront, Ship, House, Waves, Sparkles, ShieldCheck, MessageCircle, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { listings } from "@/data/listings";
 
@@ -24,6 +24,7 @@ export default function HomePage() {
   const [saved, setSaved] = useState<number[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [notice, setNotice] = useState("");
+  useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("hanny-saved") || "[]")); } catch { setSaved([]); } }, []);
 
   const visible = useMemo(() => listings.filter(item => {
     const categoryMatch = category === "All" || category === "Beachfront" ? (category === "All" ? true : /beach|elegushi|oniru/i.test(item.area + item.title)) : category === "Detty" ? /Victoria|Lekki|Ikoyi/i.test(item.area) : item.type === category;
@@ -31,7 +32,7 @@ export default function HomePage() {
     return categoryMatch && placeMatch;
   }), [category, where]);
 
-  const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  const toggleSaved = (id: number) => setSaved(current => { const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]; localStorage.setItem("hanny-saved", JSON.stringify(next)); return next; });
   const search = () => {
     setNotice(where.trim() ? "Showing matching places around " + where + ". Date availability will be checked when the booking service is connected." : "Explore our handpicked Lagos collection.");
     document.getElementById("stays")?.scrollIntoView({ behavior: "smooth" });
