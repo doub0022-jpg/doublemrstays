@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { ArrowUpRight, ImagePlus, LogOut, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -27,25 +28,26 @@ export default function AdminPage() {
   });
 
   useEffect(() => {
-    if (!supabase) { setError("The database connection is not configured."); setChecking(false); return; }
-    supabase.auth.getUser().then(async ({ data }) => {
+    const client = supabase;
+    if (!client) { setError("The database connection is not configured."); setChecking(false); return; }
+    client.auth.getUser().then(async ({ data }) => {
       const current = data.user;
       if (current && current.email?.toLowerCase() === ADMIN_EMAIL) {
         setUser(current);
-        await supabase.from("profiles").upsert({ id: current.id, full_name: "Hanny Administrator" });
+        await client.from("profiles").upsert({ id: current.id, full_name: "Hanny Administrator" });
       } else if (current) {
-        await supabase.auth.signOut();
+        await client.auth.signOut();
         setError("This account is not authorised to access the administrator area.");
       }
       setChecking(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       const current = session?.user;
       if (current?.email?.toLowerCase() === ADMIN_EMAIL) {
         setUser(current);
         setError("");
       } else if (current) {
-        void supabase.auth.signOut();
+        void client.auth.signOut();
         setError("This account is not authorised to access the administrator area.");
       }
     });
