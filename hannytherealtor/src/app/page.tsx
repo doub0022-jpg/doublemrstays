@@ -17,6 +17,7 @@ const categories = [
 ];
 
 const money = (value: number) => "₦" + value.toLocaleString("en-NG");
+type LiveListing = { id: string; title: string; listing_type: string; area: string | null; city: string; price_amount: number | null; currency: string; price_unit: string | null; bedrooms: number | null; bathrooms: number | null; max_guests: number | null; listing_media: { storage_path: string; sort_order: number }[] };
 
 export default function HomePage() {
   const [category, setCategory] = useState("All");
@@ -27,19 +28,22 @@ export default function HomePage() {
   const [notice, setNotice] = useState("");
   const [backendStatus, setBackendStatus] = useState<"checking" | "connected" | "unavailable">("checking");
   const [liveInventoryCount, setLiveInventoryCount] = useState<number | null>(null);
+  const [liveListings, setLiveListings] = useState<LiveListing[]>([]);
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("hanny-saved") || "[]")); } catch { setSaved([]); } }, []);
   useEffect(() => {
     let active = true;
     const checkBackend = async () => {
       if (!supabase) { if (active) setBackendStatus("unavailable"); return; }
-      const { count, error } = await supabase
+      const { data, count, error } = await supabase
         .from("listings")
-        .select("id", { count: "exact", head: true })
+        .select("id,title,listing_type,area,city,price_amount,currency,price_unit,bedrooms,bathrooms,max_guests,listing_media(storage_path,sort_order)", { count: "exact" })
         .eq("status", "published")
-        .eq("is_sample", false);
+        .eq("is_sample", false)
+        .order("created_at", { ascending: false });
       if (!active) return;
       if (error) { setBackendStatus("unavailable"); return; }
       setLiveInventoryCount(count ?? 0);
+      setLiveListings((data || []) as LiveListing[]);
       setBackendStatus("connected");
     };
     void checkBackend();
@@ -52,6 +56,11 @@ export default function HomePage() {
     return categoryMatch && placeMatch;
   }), [category, where]);
 
+  const liveVisible = liveListings.filter(item => {
+    const categoryMatch = category === "All" || (category === "Car" ? item.listing_type === "car" : category === "Cruise" ? item.listing_type === "cruise" : category === "Detty" ? /lagos|victoria|lekki|ikoyi/i.test(item.city + " " + (item.area || "")) : category === "Beachfront" ? /beach|oniru|elegushi/i.test((item.area || "") + item.title) : ["stay", "hotel", "property", "experience", "service"].includes(item.listing_type));
+    const placeMatch = !where.trim() || (item.area + " " + item.city + " " + item.title).toLowerCase().includes(where.toLowerCase());
+    return categoryMatch && placeMatch;
+  });
   const toggleSaved = (id: number) => setSaved(current => { const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]; localStorage.setItem("hanny-saved", JSON.stringify(next)); return next; });
   const search = () => { window.location.href = "/explore?q=" + encodeURIComponent(where.trim()); };
 
@@ -99,7 +108,8 @@ export default function HomePage() {
         <section id="stays" className="scroll-mt-28 py-9">
           <div className="mb-5 flex items-end justify-between gap-4"><div><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-[#0F8B8D]">Made for your next move</p><h2 className="section-title">Places guests are loving</h2><p className="muted mt-2 text-sm">Thoughtfully selected spaces across Lagos.</p></div><button onClick={() => setShowAll(!showAll)} className="hidden items-center gap-1 text-sm font-bold text-[#0F8B8D] sm:flex">{showAll ? "Show less" : "Explore all"} <ArrowRight size={15}/></button></div>
           {notice && <div role="status" className="mb-4 rounded-xl border border-[#b8dddd] bg-[#F4F8F9] px-4 py-3 text-sm text-[#2E3A59]">{notice}</div>}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-[#778399]">{visible.length} sample options · Prices shown per night unless stated</p><p className="mt-1 text-[10px] text-[#778399]" role="status">{backendStatus === "checking" ? "Checking live inventory connection…" : backendStatus === "connected" ? (liveInventoryCount ? liveInventoryCount + " published live listings" : "Database connected · no published live listings yet") : "Live inventory connection unavailable · showing clearly labelled sample listings"}</p></div><button className="pill flex items-center gap-2" onClick={() => setNotice("Advanced filters, map view and date availability arrive in Stage 2.")}><SlidersHorizontal size={14}/> Filters</button></div>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-[#778399]">{liveVisible.length + visible.length} options · {liveVisible.length} published listings and {visible.length} demo examples</p><p className="mt-1 text-[10px] text-[#778399]" role="status">{backendStatus === "checking" ? "Checking live inventory connection…" : backendStatus === "connected" ? (liveInventoryCount ? liveInventoryCount + " published live listings" : "Database connected · no published live listings yet") : "Live inventory connection unavailable · showing clearly labelled sample listings"}</p></div><button className="pill flex items-center gap-2" onClick={() => setNotice("Advanced filters, map view and date availability arrive in Stage 2.")}><SlidersHorizontal size={14}/> Filters</button></div>
+          {liveVisible.length > 0 && <div className="mb-8"><p className="mb-4 text-xs font-bold uppercase tracking-[.14em] text-[#0F8B8D]">Available from our hosts</p><div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">{liveVisible.map(item => { const firstPhoto = [...(item.listing_media || [])].sort((a,b) => a.sort_order-b.sort_order)[0]; const photoUrl = firstPhoto && supabase ? supabase.storage.from("hanny-listings").getPublicUrl(firstPhoto.storage_path).data.publicUrl : null; const currency = item.currency === "NGN" ? "₦" : item.currency === "USD" ? "$" : item.currency === "ZAR" ? "R" : item.currency + " "; return <article className="listing-card" key={item.id}><div className="listing-image">{photoUrl ? <img src={photoUrl} alt={item.title} loading="lazy"/> : <div className="grid h-full min-h-[180px] place-items-center bg-[#F4F8F9] text-xs text-[#778399]">Photo coming soon</div>}<span className="tag">Published</span></div><div className="mt-3"><h3 className="text-[13px] font-bold">{item.area || item.city}</h3><p className="mt-1 line-clamp-2 text-xs text-[#778399]">{item.title}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-[#778399]"><BedDouble size={13}/>{item.bedrooms ?? "—"} · <Bath size={13}/>{item.bathrooms ?? "—"} · <Users size={13}/>{item.max_guests ?? "—"}</p><p className="mt-2 text-sm"><strong>{item.price_amount === null ? "Contact for price" : currency + item.price_amount.toLocaleString("en-NG")}</strong><span className="text-xs text-[#778399]">{item.price_amount !== null ? " / " + (item.price_unit || "stay") : ""}</span></p><p className="mt-2 text-[10px] text-[#778399]">Listing details supplied by host</p></div></article>;})}</div></div>}
           {visible.length ? <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">{(showAll ? visible : visible.slice(0,8)).map(item => <article className="listing-card" key={item.id}>
             <div className="listing-image"><img src={`https://images.unsplash.com/${item.image}?auto=format&fit=crop&w=800&q=80`} alt={item.title} loading="lazy"/>{item.tag && <span className="tag">{item.tag}</span>}<button className="heart" onClick={() => toggleSaved(item.id)} aria-label={saved.includes(item.id) ? "Remove from wishlist" : "Save to wishlist"}><Heart size={19} fill={saved.includes(item.id) ? "currentColor" : "none"}/></button></div>
             <div className="mt-3 flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate text-[13px] font-bold">{item.area}</h3><p className="mt-1 truncate text-xs text-[#778399]">{item.title}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-[#778399]"><BedDouble size={13}/>{item.beds || "—"} · <Bath size={13}/>{item.baths || "—"} · <Users size={13}/>{item.guests}</p></div><span className="text-[10px] font-semibold text-[#778399]">Sample</span></div>
