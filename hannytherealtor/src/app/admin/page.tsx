@@ -22,7 +22,7 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [photos, setPhotos] = useState<FileList | null>(null);
   const [form, setForm] = useState({
-    title: "", listing_type: "apartment", description: "", area: "", city: "Lagos",
+    title: "", listing_type: "stay", description: "", area: "", city: "Lagos",
     address: "", price_amount: "", currency: "NGN", price_unit: "night",
     bedrooms: "", bathrooms: "", max_guests: "", country_code: "NG", status: "draft",
   });
@@ -110,7 +110,7 @@ export default function AdminPage() {
       }
     }
     setNotice(form.status === "published" ? "Listing published." : "Draft saved. It is not visible to the public yet.");
-    setForm({ title: "", listing_type: "apartment", description: "", area: "", city: "Lagos", address: "", price_amount: "", currency: "NGN", price_unit: "night", bedrooms: "", bathrooms: "", max_guests: "", country_code: "NG", status: "draft" });
+    setForm({ title: "", listing_type: "stay", description: "", area: "", city: "Lagos", address: "", price_amount: "", currency: "NGN", price_unit: "night", bedrooms: "", bathrooms: "", max_guests: "", country_code: "NG", status: "draft" });
     setPhotos(null); await loadListings(); setBusy(false);
   }
 
@@ -163,7 +163,7 @@ export default function AdminPage() {
           <form onSubmit={saveListing} className="space-y-4">
             <label className="block text-sm font-medium">Listing title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Three-bedroom apartment in Lekki" className="admin-input"/></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-sm font-medium">Category<select value={form.listing_type} onChange={e=>setForm({...form,listing_type:e.target.value})} className="admin-input"><option value="apartment">Apartment / shortlet</option><option value="house">House / villa</option><option value="real_estate">Real estate</option><option value="car">Car</option><option value="yacht">Boat / yacht</option><option value="experience">Experience</option><option value="concierge">Concierge service</option></select></label>
+              <label className="block text-sm font-medium">Category<select value={form.listing_type} onChange={e=>setForm({...form,listing_type:e.target.value})} className="admin-input"><option value="stay">Apartment / shortlet / hotel</option><option value="property">House / villa / real estate</option><option value="car">Car</option><option value="cruise">Boat / yacht / cruise</option><option value="experience">Experience</option><option value="service">Concierge service</option></select></label>
               <label className="block text-sm font-medium">Publication<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})} className="admin-input"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label>
             </div>
             <label className="block text-sm font-medium">Description<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} rows={4} placeholder="Describe the listing, what is included and important details…" className="admin-input"/></label>
