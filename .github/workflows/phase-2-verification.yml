@@ -10,7 +10,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       DATABASE_URL: ""
       DIRECT_URL: ""
@@ -19,17 +19,35 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+
+      - name: Install root dependencies
         run: npm install --no-audit --no-fund
+
       - name: Generate Prisma client
         run: npx prisma generate
-      - name: Run search parser tests
+
+      - name: Run root search parser tests
         run: npm test
-      - name: Type-check
+
+      - name: Type-check root application
         run: npx tsc --noEmit
-      - name: Build production app
+
+      - name: Build root application
+        run: npm run build
+
+      - name: Install Hanny dependencies
+        working-directory: hannytherealtor
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check Hanny application
+        working-directory: hannytherealtor
+        run: npx tsc --noEmit
+
+      - name: Build Hanny application
+        working-directory: hannytherealtor
         run: npm run build
