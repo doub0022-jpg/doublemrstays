@@ -32,12 +32,12 @@ export class SerpApiEventProvider implements EventProvider {
     // Raw provider records are intentionally not exposed as HannyEvent objects.
     if (!Array.isArray(payload.events_results)) return [];
     return payload.events_results
-      .map((record) => normaliseSerpEvent(record))
+      .map((record) => normaliseSerpEvent(record, query.city || "Lagos"))
       .filter((event): event is HannyEvent => event !== null);
   }
 }
 
-function normaliseSerpEvent(record: Record<string, unknown>): HannyEvent | null {
+function normaliseSerpEvent(record: Record<string, unknown>, city: string): HannyEvent | null {
   const title = typeof record.title === "string" ? record.title : "";
   const date = record.date as { start_date?: string; when?: string } | undefined;
   const venue = record.address;
@@ -51,7 +51,7 @@ function normaliseSerpEvent(record: Record<string, unknown>): HannyEvent | null 
     title,
     artists: [],
     category: "Event",
-    venue: { name: venueName, city: "Lagos" },
+    venue: { name: venueName, city },
     startsAt: start,
     source: "serpapi",
     status: "sample",
