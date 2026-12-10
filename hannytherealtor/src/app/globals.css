@@ -66,3 +66,5 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .panel summary{list-style:none}.panel summary::-webkit-details-marker{display:none}
 a:hover{color:#0F8B8D}
 @media(max-width:760px){.panel{padding:18px}}
+
+.admin-input{display:block;width:100%;margin-top:8px;border:1px solid #e2e5e2;border-radius:12px;background:#fff;padding:12px 13px;font-size:14px;font-weight:400;color:#202a27;outline:none;min-width:0}.admin-input:focus{border-color:#98752d;box-shadow:0 0 0 3px rgba(152,117,45,.1)}.admin-input::placeholder{color:#9aa19d}
