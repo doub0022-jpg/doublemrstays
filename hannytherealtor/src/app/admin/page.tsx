@@ -42,7 +42,10 @@ export default function AdminPage() {
     }
 
     let active = true;
+    let lastCheckedUserId: string | null = null;
     async function verifyMembership(current: any) {
+      if (lastCheckedUserId === current.id) return;
+      lastCheckedUserId = current.id;
       const { data: membership, error: membershipError } = await client
         .from("admin_memberships")
         .select("role,active")
@@ -128,6 +131,7 @@ export default function AdminPage() {
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       const current = session?.user;
       if (!current) {
+        lastCheckedUserId = null;
         setUser(null);
         setMfaMode("none");
         setChecking(false);
@@ -330,7 +334,7 @@ export default function AdminPage() {
   }
 
   async function verifyMfa() {
-    if (!supabase || !mfaFactorId || !/^\\d{6,8}$/.test(mfaCode.trim())) {
+    if (!supabase || !mfaFactorId || !/^\d{6,8}$/.test(mfaCode.trim())) {
       setMfaMessage("Enter the current 6–8 digit authenticator code.");
       return;
     }
@@ -392,7 +396,7 @@ export default function AdminPage() {
         ) : <p className="mt-3 text-sm leading-6 text-slate-600">Enter the current code from your administrator authenticator app to open Admin Studio.</p>}
         <form onSubmit={e => { e.preventDefault(); void verifyMfa(); }} className="mt-6 space-y-4">
           <label className="block text-sm font-medium text-slate-700">Authenticator code
-            <input value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\\D/g,"").slice(0,8))} inputMode="numeric" autoComplete="one-time-code" maxLength={8} required className="admin-input mt-2" placeholder="123456"/>
+            <input value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\D/g,"").slice(0,8))} inputMode="numeric" autoComplete="one-time-code" maxLength={8} required className="admin-input mt-2" placeholder="123456"/>
           </label>
           <button disabled={busy || mfaCode.length < 6} className="w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Verifying…" : "Verify and continue"}</button>
         </form>
