@@ -20,6 +20,12 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [busy, setBusy] = useState(false);
+  const [mfaMode, setMfaMode] = useState<"none" | "enroll" | "challenge">("none");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaQr, setMfaQr] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaMessage, setMfaMessage] = useState("");
   const [photos, setPhotos] = useState<FileList | null>(null);
   const [form, setForm] = useState({
     title: "", listing_type: "stay", description: "", area: "", city: "Lagos",
@@ -52,8 +58,60 @@ export default function AdminPage() {
         return;
       }
 
+      const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!active) return;
+      if (assuranceError) {
+        setError("Unable to verify administrator security level.");
+        setChecking(false);
+        return;
+      }
+      if (assurance.currentLevel === "aal2") {
+        setUser(current);
+        setMfaMode("none");
+        setError("");
+        setChecking(false);
+        return;
+      }
+
+      const { data: factors, error: factorsError } = await client.auth.mfa.listFactors();
+      if (!active) return;
+      if (factorsError) {
+        setError("Unable to check administrator authenticator setup.");
+        setChecking(false);
+        return;
+      }
+
+      const verifiedFactor = factors.totp.find((factor: any) => factor.status === "verified");
+      if (verifiedFactor) {
+        setUser(current);
+        setMfaFactorId(verifiedFactor.id);
+        setMfaMode("challenge");
+        setMfaMessage("");
+        setChecking(false);
+        return;
+      }
+
+      const pendingFactor = factors.totp.find((factor: any) => factor.status !== "verified");
+      if (pendingFactor) {
+        await client.auth.mfa.unenroll({ factorId: pendingFactor.id });
+      }
+      const { data: enrollment, error: enrollmentError } = await client.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "HannyTheRealtor Admin",
+      });
+      if (!active) return;
+      if (enrollmentError || !enrollment) {
+        setError("Could not start authenticator setup. Please sign out and try again.");
+        setChecking(false);
+        return;
+      }
+
       setUser(current);
-      setError("");
+      setMfaFactorId(enrollment.id);
+      setMfaQr(enrollment.totp.qr_code);
+      setMfaSecret(enrollment.totp.secret);
+      setMfaMode("enroll");
+      setMfaMessage("");
       setChecking(false);
     }
 
@@ -71,6 +129,7 @@ export default function AdminPage() {
       const current = session?.user;
       if (!current) {
         setUser(null);
+        setMfaMode("none");
         setChecking(false);
         return;
       }
@@ -93,7 +152,7 @@ export default function AdminPage() {
     else setListings((data || []) as Listing[]);
   }
 
-  useEffect(() => { if (user) void loadListings(); }, [user]);
+  useEffect(() => { if (user && mfaMode === "none") void loadListings(); }, [user, mfaMode]);
 
   async function sendLink(event: FormEvent) {
     event.preventDefault();
@@ -270,6 +329,36 @@ export default function AdminPage() {
     setBusy(false);
   }
 
+  async function verifyMfa() {
+    if (!supabase || !mfaFactorId || !/^\\d{6,8}$/.test(mfaCode.trim())) {
+      setMfaMessage("Enter the current 6–8 digit authenticator code.");
+      return;
+    }
+    setBusy(true);
+    setMfaMessage("");
+    try {
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (challengeError || !challenge) throw challengeError || new Error("Could not start MFA verification.");
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: mfaFactorId,
+        challengeId: challenge.id,
+        code: mfaCode.trim(),
+      });
+      if (verifyError) throw verifyError;
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError || assurance.currentLevel !== "aal2") throw new Error("The session has not reached the required security level.");
+      setMfaMode("none");
+      setMfaCode("");
+      setMfaQr("");
+      setMfaSecret("");
+      setMfaMessage("");
+      setNotice("Administrator multi-factor authentication verified.");
+    } catch (err) {
+      setMfaMessage(err instanceof Error ? err.message : "Verification failed. Try a new code.");
+    }
+    setBusy(false);
+  }
+
   async function updateStatus(id: string, status: string) {
     if (!supabase) return;
     const { error: updateError } = await supabase.from("listings").update({ status }).eq("id", id);
@@ -283,6 +372,35 @@ export default function AdminPage() {
   }
 
   if (checking) return <main className="min-h-screen bg-[#f7f7f4] p-8 text-sm text-slate-600">Checking administrator access…</main>;
+
+  if (user && mfaMode !== "none") return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-5 py-12">
+      <section className="w-full max-w-lg rounded-3xl border border-[#e8e5dc] bg-white p-7 shadow-sm">
+        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f5edda] text-[#98752d]"><ShieldCheck size={24}/></div>
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">Administrator security</p>
+        <h1 className="mt-2 text-3xl font-semibold text-[#202a27]">{mfaMode === "enroll" ? "Set up two-factor authentication" : "Verify your identity"}</h1>
+        {mfaMode === "enroll" ? (
+          <div className="mt-4 space-y-4 text-sm leading-6 text-slate-600">
+            <p>Use an authenticator app such as Google Authenticator or Aegis. Scan this QR code, or add the account manually using the setup key below.</p>
+            {mfaQr ? <div className="flex justify-center rounded-2xl bg-white p-4"><img src={mfaQr} alt="Authenticator setup QR code" className="h-48 w-48"/></div> : null}
+            <div className="rounded-xl bg-[#f7f7f4] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Manual setup key</p>
+              <code className="mt-2 block break-all text-sm font-semibold text-[#202a27]">{mfaSecret}</code>
+            </div>
+            <p>After adding the account, enter the current code shown in your authenticator app.</p>
+          </div>
+        ) : <p className="mt-3 text-sm leading-6 text-slate-600">Enter the current code from your administrator authenticator app to open Admin Studio.</p>}
+        <form onSubmit={e => { e.preventDefault(); void verifyMfa(); }} className="mt-6 space-y-4">
+          <label className="block text-sm font-medium text-slate-700">Authenticator code
+            <input value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\\D/g,"").slice(0,8))} inputMode="numeric" autoComplete="one-time-code" maxLength={8} required className="admin-input mt-2" placeholder="123456"/>
+          </label>
+          <button disabled={busy || mfaCode.length < 6} className="w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Verifying…" : "Verify and continue"}</button>
+        </form>
+        {mfaMessage && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{mfaMessage}</p>}
+        <button onClick={() => void supabase?.auth.signOut()} className="mt-5 text-sm font-medium text-slate-500 underline">Sign out</button>
+      </section>
+    </main>
+  );
 
   if (!user) return (
     <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-5 py-12">
