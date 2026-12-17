@@ -29,36 +29,66 @@ export default function AdminPage() {
 
   useEffect(() => {
     const client = supabase;
-    if (!client) { setError("The database connection is not configured."); setChecking(false); return; }
-    client.auth.getUser().then(async ({ data }) => {
-      const current = data.user;
-      if (current && current.email?.toLowerCase() === ADMIN_EMAIL) {
-        setUser(current);
-        await client.from("profiles").upsert({ id: current.id, full_name: "Hanny Administrator" });
-      } else if (current) {
-        await client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
-      }
+    if (!client) {
+      setError("The database connection is not configured.");
       setChecking(false);
+      return;
+    }
+
+    let active = true;
+    async function verifyMembership(current: any) {
+      const { data: membership, error: membershipError } = await client
+        .from("admin_memberships")
+        .select("role,active")
+        .eq("user_id", current.id)
+        .maybeSingle();
+
+      if (!active) return;
+      if (membershipError || !membership?.active || !["owner", "manager"].includes(membership.role)) {
+        setUser(null);
+        setError("This account does not have an active administrator role.");
+        setChecking(false);
+        void client.auth.signOut();
+        return;
+      }
+
+      setUser(current);
+      setError("");
+      setChecking(false);
+    }
+
+    client.auth.getUser().then(({ data, error: authError }) => {
+      if (!active) return;
+      if (authError || !data.user) {
+        setUser(null);
+        setChecking(false);
+        return;
+      }
+      void verifyMembership(data.user);
     });
+
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       const current = session?.user;
-      if (current?.email?.toLowerCase() === ADMIN_EMAIL) {
-        setUser(current);
-        setError("");
-      } else if (current) {
-        void client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
+      if (!current) {
+        setUser(null);
+        setChecking(false);
+        return;
       }
+      setChecking(true);
+      void verifyMembership(current);
     });
-    return () => listener.subscription.unsubscribe();
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   async function loadListings() {
     if (!supabase || !user) return;
     const { data, error: loadError } = await supabase.from("listings")
       .select("id,title,listing_type,area,city,price_amount,currency,status")
-      .eq("owner_id", user.id).order("created_at", { ascending: false });
+      .order("created_at", { ascending: false });
     if (loadError) setError(loadError.message);
     else setListings((data || []) as Listing[]);
   }
@@ -66,52 +96,178 @@ export default function AdminPage() {
   useEffect(() => { if (user) void loadListings(); }, [user]);
 
   async function sendLink(event: FormEvent) {
-    event.preventDefault(); setError(""); setBusy(true);
-    if (!supabase || email.toLowerCase().trim() !== ADMIN_EMAIL) {
-      setError("Use the authorised administrator email address."); setBusy(false); return;
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    const requestedEmail = email.toLowerCase().trim();
+    if (!supabase || requestedEmail !== ADMIN_EMAIL) {
+      setError("Use the authorised administrator email address.");
+      setBusy(false);
+      return;
     }
     const { error: authError } = await supabase.auth.signInWithOtp({
-      email: ADMIN_EMAIL,
-      options: { emailRedirectTo: window.location.origin + "/admin", shouldCreateUser: true },
+      email: requestedEmail,
+      options: {
+        emailRedirectTo: window.location.origin + "/admin",
+        shouldCreateUser: false,
+      },
     });
-    if (authError) setError(authError.message);
+    if (authError) setError("Unable to send the sign-in link. Please try again.");
     else setSent(true);
     setBusy(false);
   }
 
   async function saveListing(event: FormEvent) {
-    event.preventDefault(); if (!supabase || !user) return;
-    setBusy(true); setError(""); setNotice("");
-    const slug = form.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 7);
-    const { data, error: insertError } = await supabase.from("listings").insert({
-      title: form.title.trim(), slug, listing_type: form.listing_type,
-      description: form.description.trim() || null, area: form.area.trim() || null,
-      city: form.city.trim(), address: form.address.trim() || null,
-      price_amount: form.price_amount ? Number(form.price_amount) : null,
-      currency: form.currency, price_unit: form.price_unit,
-      bedrooms: form.bedrooms ? Number(form.bedrooms) : null,
-      bathrooms: form.bathrooms ? Number(form.bathrooms) : null,
-      max_guests: form.max_guests ? Number(form.max_guests) : null,
-      country_code: form.country_code, owner_id: user.id,
-      status: form.status, is_sample: false,
-    }).select("id").single();
-    if (insertError || !data) {
-      setError(insertError?.message || "Could not save this listing."); setBusy(false); return;
+    event.preventDefault();
+    if (!supabase || !user) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    const title = form.title.trim();
+    const city = form.city.trim();
+    const description = form.description.trim();
+    const area = form.area.trim();
+    const address = form.address.trim();
+    const price = form.price_amount.trim() ? Number(form.price_amount) : null;
+    const bedrooms = form.bedrooms.trim() ? Number(form.bedrooms) : null;
+    const bathrooms = form.bathrooms.trim() ? Number(form.bathrooms) : null;
+    const maxGuests = form.max_guests.trim() ? Number(form.max_guests) : null;
+    const allowedTypes = ["stay", "hotel", "car", "cruise", "experience", "property", "service"];
+    const allowedCurrencies = ["NGN", "USD", "ZAR", "GBP"];
+    const allowedUnits = ["night", "day", "hour", "trip", "total"];
+
+    if (!title || title.length > 120 || !city || city.length > 100 ||
+        description.length > 5000 || area.length > 100 || address.length > 180) {
+      setError("Check the listing title, location and description lengths.");
+      setBusy(false);
+      return;
     }
-    if (photos?.length) {
-      for (let index = 0; index < photos.length; index++) {
-        const file = photos[index];
-        if (!file.type.startsWith("image/")) continue;
-        const path = user.id + "/" + data.id + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const { error: uploadError } = await supabase.storage.from("hanny-listings").upload(path, file, { upsert: false });
-        if (uploadError) { setError("Listing saved, but a photo failed to upload: " + uploadError.message); continue; }
-        const { error: mediaError } = await supabase.from("listing_media").insert({ listing_id: data.id, storage_path: path, sort_order: index });
-        if (mediaError) setError("Listing saved, but photo details failed: " + mediaError.message);
+    if (!allowedTypes.includes(form.listing_type) ||
+        !allowedCurrencies.includes(form.currency) ||
+        !allowedUnits.includes(form.price_unit) ||
+        !["draft", "published"].includes(form.status)) {
+      setError("One or more listing options are invalid.");
+      setBusy(false);
+      return;
+    }
+    if (price !== null && (!Number.isFinite(price) || price < 0 || price > 1_000_000_000_000)) {
+      setError("Enter a valid non-negative price.");
+      setBusy(false);
+      return;
+    }
+    for (const [label, value, min, max] of [
+      ["Bedrooms", bedrooms, 0, 100],
+      ["Bathrooms", bathrooms, 0, 100],
+      ["Maximum guests", maxGuests, 1, 500],
+    ] as const) {
+      if (value !== null && (!Number.isInteger(value) || value < min || value > max)) {
+        setError(label + " must be a valid whole number.");
+        setBusy(false);
+        return;
       }
     }
-    setNotice(form.status === "published" ? "Listing published." : "Draft saved. It is not visible to the public yet.");
-    setForm({ title: "", listing_type: "stay", description: "", area: "", city: "Lagos", address: "", price_amount: "", currency: "NGN", price_unit: "night", bedrooms: "", bathrooms: "", max_guests: "", country_code: "NG", status: "draft" });
-    setPhotos(null); await loadListings(); setBusy(false);
+
+    const selectedPhotos = photos ? Array.from(photos) : [];
+    if (selectedPhotos.length > 8) {
+      setError("Upload no more than 8 photos per listing.");
+      setBusy(false);
+      return;
+    }
+
+    const preparedPhotos: { file: File; type: "image/jpeg" | "image/png" | "image/webp"; extension: string }[] = [];
+    for (const file of selectedPhotos) {
+      if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+        setError("Each photo must be under 5 MB.");
+        setBusy(false);
+        return;
+      }
+      const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      const png = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+      const ascii = (slice: Uint8Array) => String.fromCharCode(...slice);
+      const webp = bytes.length >= 12 && ascii(bytes.slice(0, 4)) === "RIFF" && ascii(bytes.slice(8, 12)) === "WEBP";
+      const type = jpeg ? "image/jpeg" : png ? "image/png" : webp ? "image/webp" : null;
+      if (!type || (file.type && file.type !== type)) {
+        setError("Only genuine JPG, PNG and WebP photos are accepted.");
+        setBusy(false);
+        return;
+      }
+      preparedPhotos.push({ file, type, extension: type === "image/jpeg" ? "jpg" : type.split("/")[1] });
+    }
+
+    try {
+      const slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + crypto.randomUUID().slice(0, 8);
+      const { data, error: insertError } = await supabase.from("listings").insert({
+        title, slug, listing_type: form.listing_type,
+        description: description || null,
+        area: area || null,
+        city,
+        address: address || null,
+        price_amount: price,
+        currency: form.currency,
+        price_unit: form.price_unit,
+        bedrooms,
+        bathrooms,
+        max_guests: maxGuests,
+        country_code: "NG",
+        owner_id: user.id,
+        status: form.status,
+        is_sample: false,
+      }).select("id").single();
+
+      if (insertError || !data) {
+        setError(insertError?.message || "Could not save this listing.");
+        setBusy(false);
+        return;
+      }
+
+      for (let index = 0; index < preparedPhotos.length; index++) {
+        const photo = preparedPhotos[index];
+        const storagePath = user.id + "/" + data.id + "/" + crypto.randomUUID() + "." + photo.extension;
+        const { error: uploadError } = await supabase.storage.from("hanny-listings").upload(storagePath, photo.file, {
+          upsert: false,
+          contentType: photo.type,
+        });
+        if (uploadError) {
+          setError("Listing saved, but a photo failed to upload: " + uploadError.message);
+          continue;
+        }
+        const { error: mediaError } = await supabase.from("listing_media").insert({
+          listing_id: data.id,
+          storage_path: storagePath,
+          sort_order: index,
+        });
+        if (mediaError) {
+          await supabase.storage.from("hanny-listings").remove([storagePath]);
+          setError("Listing saved, but its photo record could not be saved.");
+        }
+      }
+
+      const { error: auditError } = await supabase.from("audit_log").insert({
+        actor_id: user.id,
+        action: "listing.created",
+        entity_type: "listing",
+        entity_id: data.id,
+        metadata: { title, status: form.status },
+      });
+      if (auditError) {
+        setError("Listing saved, but the audit record could not be written.");
+      } else {
+        setNotice(form.status === "published" ? "Listing published." : "Draft saved. It is not visible to the public yet.");
+      }
+
+      setForm({
+        title: "", listing_type: "stay", description: "", area: "", city: "Lagos",
+        address: "", price_amount: "", currency: "NGN", price_unit: "night",
+        bedrooms: "", bathrooms: "", max_guests: "", country_code: "NG", status: "draft",
+      });
+      setPhotos(null);
+      await loadListings();
+    } catch {
+      setError("The listing could not be saved. Please try again.");
+    }
+    setBusy(false);
   }
 
   async function updateStatus(id: string, status: string) {
@@ -183,8 +339,8 @@ export default function AdminPage() {
               <label className="block text-sm font-medium">Max guests<input type="number" min="1" value={form.max_guests} onChange={e=>setForm({...form,max_guests:e.target.value})} className="admin-input"/></label>
             </div>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 p-4 text-sm">
-              <ImagePlus className="text-[#98752d]" size={22}/><span className="min-w-0 flex-1"><strong className="block">Upload listing photos</strong><span className="text-xs text-slate-500">JPG, PNG or WebP · up to 10 MB each</span></span>
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={e=>setPhotos(e.target.files)} className="max-w-[135px] text-xs"/>
+              <ImagePlus className="text-[#98752d]" size={22}/><span className="min-w-0 flex-1"><strong className="block">Upload listing photos</strong><span className="text-xs text-slate-500">JPG, PNG or WebP · up to 5 MB each</span></span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setPhotos(e.target.files)} className="max-w-[135px] text-xs"/>
             </label>
             {photos?.length ? <p className="text-xs text-slate-500">{photos.length} photo(s) selected</p> : null}
             <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60"><Plus size={17}/>{busy ? "Saving listing…" : form.status === "published" ? "Publish listing" : "Save draft"}</button>
@@ -195,7 +351,7 @@ export default function AdminPage() {
         <section className="rounded-3xl border border-[#e8e5dc] bg-white p-5 sm:p-7">
           <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98752d]">Your inventory</p><h2 className="mt-1 text-2xl font-semibold">Manage listings</h2><p className="mt-2 text-sm text-slate-500">Edit publication status or remove a listing.</p></div>
           {listings.length === 0 ? <div className="rounded-2xl bg-[#f7f7f4] p-6 text-center text-sm text-slate-500">No listings yet. Add your first one using the form.</div> : <div className="space-y-3">{listings.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.listing_type} · {[item.area,item.city].filter(Boolean).join(", ")}</p><p className="mt-2 text-xs font-semibold text-[#98752d]">{item.currency} {item.price_amount?.toLocaleString() || "Price not set"} · {item.status}</p></div><button onClick={()=>deleteListing(item.id)} aria-label="Delete listing" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button></div><div className="mt-3 flex gap-2">{item.status==="published" ? <button onClick={()=>updateStatus(item.id,"draft")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Unpublish</button> : <button onClick={()=>updateStatus(item.id,"published")} className="rounded-lg bg-[#202a27] px-3 py-2 text-xs font-semibold text-white">Publish</button>}</div></article>)}</div>}
-          <div className="mt-7 rounded-2xl bg-[#f7f7f4] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#98752d]"/>Only the authorised administrator email can access this area. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
+          <div className="mt-7 rounded-2xl bg-[#f7f7f4] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#98752d]"/>Access is granted only to active owner and manager memberships. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
         </section>
       </div>
     </main>
