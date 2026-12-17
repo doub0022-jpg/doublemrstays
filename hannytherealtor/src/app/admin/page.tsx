@@ -47,7 +47,7 @@ export default function AdminPage() {
     async function verifyMembership(current: any) {
       if (lastCheckedUserId === current.id) return;
       lastCheckedUserId = current.id;
-      const { data: membership, error: membershipError } = await client
+      const { data: membership, error: membershipError } = await authClient
         .from("admin_memberships")
         .select("role,active")
         .eq("user_id", current.id)
