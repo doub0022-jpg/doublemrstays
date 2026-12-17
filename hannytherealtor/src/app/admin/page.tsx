@@ -40,6 +40,7 @@ export default function AdminPage() {
       setChecking(false);
       return;
     }
+    const authClient = client;
 
     let active = true;
     let lastCheckedUserId: string | null = null;
@@ -57,11 +58,11 @@ export default function AdminPage() {
         setUser(null);
         setError("This account does not have an active administrator role.");
         setChecking(false);
-        void client.auth.signOut();
+        void authClient.auth.signOut();
         return;
       }
 
-      const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      const { data: assurance, error: assuranceError } = await authClient.auth.mfa.getAuthenticatorAssuranceLevel();
       if (!active) return;
       if (assuranceError) {
         setError("Unable to verify administrator security level.");
@@ -76,7 +77,7 @@ export default function AdminPage() {
         return;
       }
 
-      const { data: factors, error: factorsError } = await client.auth.mfa.listFactors();
+      const { data: factors, error: factorsError } = await authClient.auth.mfa.listFactors();
       if (!active) return;
       if (factorsError) {
         setError("Unable to check administrator authenticator setup.");
@@ -96,9 +97,9 @@ export default function AdminPage() {
 
       const pendingFactor = factors.totp.find((factor: any) => factor.status !== "verified");
       if (pendingFactor) {
-        await client.auth.mfa.unenroll({ factorId: pendingFactor.id });
+        await authClient.auth.mfa.unenroll({ factorId: pendingFactor.id });
       }
-      const { data: enrollment, error: enrollmentError } = await client.auth.mfa.enroll({
+      const { data: enrollment, error: enrollmentError } = await authClient.auth.mfa.enroll({
         factorType: "totp",
         friendlyName: "HannyTheRealtor Admin",
       });
@@ -118,7 +119,7 @@ export default function AdminPage() {
       setChecking(false);
     }
 
-    client.auth.getUser().then(({ data, error: authError }) => {
+    authClient.auth.getUser().then(({ data, error: authError }) => {
       if (!active) return;
       if (authError || !data.user) {
         setUser(null);
@@ -128,7 +129,7 @@ export default function AdminPage() {
       void verifyMembership(data.user);
     });
 
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = authClient.auth.onAuthStateChange((_event, session) => {
       const current = session?.user;
       if (!current) {
         lastCheckedUserId = null;
