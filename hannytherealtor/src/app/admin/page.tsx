@@ -199,8 +199,8 @@ export default function AdminPage() {
   async function saveListing(event: FormEvent) {
     event.preventDefault(); if (!supabase || !user) return;
     setBusy(true); setError(""); setNotice("");
-    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-    if (photos && Array.from(photos).some(file => !allowedImageTypes.includes(file.type) || file.size > 10 * 1024 * 1024)) {
+    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (photos && Array.from(photos).some(file => !allowedImageTypes.includes(file.type) || file.size > 5 * 1024 * 1024)) {
       setError("Photos must be JPG, PNG, WebP or AVIF and no larger than 10 MB each.");
       setBusy(false);
       return;
@@ -329,8 +329,8 @@ export default function AdminPage() {
               <label className="block text-sm font-medium">Max guests<input type="number" min="1" value={form.max_guests} onChange={e=>setForm({...form,max_guests:e.target.value})} className="admin-input"/></label>
             </div>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 p-4 text-sm">
-              <ImagePlus className="text-[#98752d]" size={22}/><span className="min-w-0 flex-1"><strong className="block">Upload listing photos</strong><span className="text-xs text-slate-500">JPG, PNG or WebP · up to 10 MB each</span></span>
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={e=>setPhotos(e.target.files)} className="max-w-[135px] text-xs"/>
+              <ImagePlus className="text-[#98752d]" size={22}/><span className="min-w-0 flex-1"><strong className="block">Upload listing photos</strong><span className="text-xs text-slate-500">JPG, PNG or WebP · up to 5 MB each</span></span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setPhotos(e.target.files)} className="max-w-[135px] text-xs"/>
             </label>
             {photos?.length ? <p className="text-xs text-slate-500">{photos.length} photo(s) selected</p> : null}
             <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60"><Plus size={17}/>{busy ? "Saving listing…" : form.status === "published" ? "Publish listing" : "Save draft"}</button>
