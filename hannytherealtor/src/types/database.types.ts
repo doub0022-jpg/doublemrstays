@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_memberships: {
+        Row: {
+          active: boolean
+          created_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       amenities: {
         Row: {
           category: string
@@ -65,15 +87,7 @@ export type Database = {
           id?: never
           metadata?: NonNullable<Json>
         }
-        Relationships: [
-          {
-            foreignKeyName: "audit_log_actor_id_fkey"
-            columns: ["actor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       availability_blocks: {
         Row: {
