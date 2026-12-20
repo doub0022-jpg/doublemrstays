@@ -59,14 +59,14 @@ function EnquiryForm({title="Send an enquiry"}:{title?:string}){
     const email=String(values.get("email")||"").trim().toLowerCase().slice(0,180);
     const phone=String(values.get("phone")||"").trim().slice(0,40);
     const details=String(values.get("details")||"").trim().slice(0,2000);
-    if(!name||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!details){setError("Please provide your name, a valid email and your request.");return;}
+    if(!name||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!details){setError("Please provide your name, a valid email and your request.");return;}
     setBusy(true);setError("");
     const {data:{user},error:authError}=await supabase.auth.getUser();
     if(authError||!user){setError("Sign in before sending an enquiry. Your message has not been stored.");setBusy(false);return;}
     const {error:saveError}=await supabase.from("concierge_requests").insert({
       user_id:user.id,
       request_type:title.slice(0,80),
-      message:"Name: "+name+"\\nEmail: "+email+"\\nPhone: "+(phone||"Not provided")+"\\n\\n"+details,
+      message: ["Name: " + name, "Email: " + email, "Phone: " + (phone || "Not provided"), "", details].join("\n"),
       preferred_contact:phone||email,
     });
     if(saveError)setError("Your enquiry could not be saved: "+saveError.message);
