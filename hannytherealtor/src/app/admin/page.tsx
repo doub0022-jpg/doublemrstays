@@ -59,6 +59,16 @@ export default function AdminPage() {
         return;
       }
 
+      const { error: profileError } = await client.from("profiles").upsert({
+        id: current.id,
+        full_name: "Hanny Administrator",
+      });
+      if (profileError) {
+        setError("Your administrator profile could not be prepared: " + profileError.message);
+        setChecking(false);
+        return;
+      }
+
       setRole(membership.role);
       setMfaRequired(true);
       setUser(current);
@@ -247,7 +257,7 @@ export default function AdminPage() {
         {!mfaFactorId ? <button disabled={busy} onClick={beginMfaSetup} className="mt-6 w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Preparing…" : "Set up an authenticator"}</button> : (
           <form onSubmit={verifyMfa} className="mt-6 space-y-4">
             <label className="block text-xs font-semibold text-slate-600">Six-digit authenticator code
-              <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-center text-lg tracking-[.4em] outline-none focus:border-[#98752d]"/>
+              <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-center text-lg tracking-[.4em] outline-none focus:border-[#98752d]"/>
             </label>
             <button disabled={busy || mfaCode.length !== 6} className="w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Verifying…" : "Verify and continue"}</button>
           </form>
