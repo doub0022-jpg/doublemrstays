@@ -46,7 +46,45 @@ function Footer(){return <footer className="footer mt-16"><div className="contai
 
 function ListingCard({item}:{item:typeof listings[number]}){return <Link href={"/listing/"+item.id} className="listing-card block"><div className="listing-image"><img src={"https://images.unsplash.com/"+item.image+"?auto=format&fit=crop&w=800&q=80"} alt={item.title} loading="lazy"/><span className="tag">Sample listing</span></div><div className="mt-3"><h3 className="truncate text-sm font-bold">{item.title}</h3><p className="muted mt-1 flex items-center gap-1 text-xs"><MapPin size={12}/>{item.area}</p><p className="muted mt-2 flex items-center gap-2 text-[11px]"><BedDouble size={13}/>{item.beds||"—"} · <Bath size={13}/>{item.baths||"—"} · <Users size={13}/>{item.guests}</p><p className="mt-2 text-sm font-bold">{money(item.price)} <span className="muted text-xs font-normal">{item.market==="sale"?"total asking price":item.market==="long-let"?"per year":item.type==="Car"?"/day":item.type==="Cruise"?"/charter":"/night"}</span></p></div></Link>}
 
-function EnquiryForm({title="Send an enquiry"}:{title?:string}){const [sent,setSent]=useState(false);return <form className="panel grid gap-3" onSubmit={e=>{e.preventDefault();setSent(true)}}><h2 className="text-lg font-bold">{title}</h2><p className="muted text-xs">Demo form only — it will not send or store your details.</p><input required placeholder="Your name" className="field"/><input required type="email" placeholder="Email address" className="field"/><input placeholder="Phone number (optional)" className="field"/><textarea required placeholder="Tell us what you need" rows={4} className="field"/><button className="cta" type="submit">Submit enquiry <ArrowRight size={15}/></button>{sent&&<p role="status" className="text-sm font-semibold text-[#0F8B8D]">Demo submission captured on this screen. No message was sent.</p>}</form>}
+function EnquiryForm({title="Send an enquiry"}:{title?:string}){
+  const [sent,setSent]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!supabase){setError("The enquiry service is not configured.");return;}
+    const form=event.currentTarget;
+    const values=new FormData(form);
+    const name=String(values.get("name")||"").trim().slice(0,120);
+    const email=String(values.get("email")||"").trim().toLowerCase().slice(0,180);
+    const phone=String(values.get("phone")||"").trim().slice(0,40);
+    const details=String(values.get("details")||"").trim().slice(0,2000);
+    if(!name||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!details){setError("Please provide your name, a valid email and your request.");return;}
+    setBusy(true);setError("");
+    const {data:{user},error:authError}=await supabase.auth.getUser();
+    if(authError||!user){setError("Sign in before sending an enquiry. Your message has not been stored.");setBusy(false);return;}
+    const {error:saveError}=await supabase.from("concierge_requests").insert({
+      user_id:user.id,
+      request_type:title.slice(0,80),
+      message:"Name: "+name+"\\nEmail: "+email+"\\nPhone: "+(phone||"Not provided")+"\\n\\n"+details,
+      preferred_contact:phone||email,
+    });
+    if(saveError)setError("Your enquiry could not be saved: "+saveError.message);
+    else{setSent(true);form.reset();}
+    setBusy(false);
+  }
+  return <form className="panel grid gap-3" onSubmit={submit}>
+    <h2 className="text-lg font-bold">{title}</h2>
+    <p className="muted text-xs">Enquiries are stored securely in your account. Sign in is required.</p>
+    <input name="name" required maxLength={120} placeholder="Your name" className="field"/>
+    <input name="email" required type="email" maxLength={180} placeholder="Email address" className="field"/>
+    <input name="phone" maxLength={40} placeholder="Phone number (optional)" className="field"/>
+    <textarea name="details" required maxLength={2000} placeholder="Tell us what you need" rows={4} className="field"/>
+    <button className="cta" type="submit" disabled={busy}>{busy?"Sending…":"Submit enquiry"} <ArrowRight size={15}/></button>
+    {error&&<p role="alert" className="text-sm text-red-600">{error} <Link href="/login" className="font-bold underline">Sign in</Link></p>}
+    {sent&&<p role="status" className="text-sm font-semibold text-[#0F8B8D]">Your enquiry has been saved. The team will need an admin inbox to review and respond.</p>}
+  </form>
+}
 
 const lagosPlaces=["Victoria Island","Ikoyi","Lekki Phase 1","Lekki","Ajah","Oniru","Banana Island","Eko Atlantic","Maryland","Ikeja GRA","Yaba","Surulere","Magodo","Gbagada","Ikorodu","Murtala Muhammed Airport","Eko Convention Centre","Landmark Event Centre","Muri Okunola Park","Tafawa Balewa Square","Freedom Park","Afrika Shrine","Elegushi Beach","Lekki-Ikoyi Link Bridge"];
 function distance(a:string,b:string){const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
