@@ -199,6 +199,12 @@ export default function AdminPage() {
   async function saveListing(event: FormEvent) {
     event.preventDefault(); if (!supabase || !user) return;
     setBusy(true); setError(""); setNotice("");
+    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+    if (photos && Array.from(photos).some(file => !allowedImageTypes.includes(file.type) || file.size > 10 * 1024 * 1024)) {
+      setError("Photos must be JPG, PNG, WebP or AVIF and no larger than 10 MB each.");
+      setBusy(false);
+      return;
+    }
     const slug = form.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 7);
     const { data, error: insertError } = await supabase.from("listings").insert({
       title: form.title.trim(), slug, listing_type: form.listing_type,
@@ -218,7 +224,7 @@ export default function AdminPage() {
     if (photos?.length) {
       for (let index = 0; index < photos.length; index++) {
         const file = photos[index];
-        if (!file.type.startsWith("image/")) continue;
+
         const path = user.id + "/" + data.id + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
         const { error: uploadError } = await supabase.storage.from("hanny-listings").upload(path, file, { upsert: false });
         if (uploadError) { setError("Listing saved, but a photo failed to upload: " + uploadError.message); continue; }
