@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { ArrowUpRight, ImagePlus, LogOut, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
+type ConciergeRequest = { id: string; request_type: string; message: string; preferred_contact: string | null; status: string; created_at: string; };
 type Listing = {
   id: string; title: string; listing_type: string; area: string | null;
   city: string; price_amount: number | null; currency: string; status: string;
@@ -24,6 +25,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
+  const [requests, setRequests] = useState<ConciergeRequest[]>([]);
   const [busy, setBusy] = useState(false);
   const [photos, setPhotos] = useState<FileList | null>(null);
   const [form, setForm] = useState({
@@ -161,18 +163,18 @@ export default function AdminPage() {
     if (!supabase || !user) return;
     const { data, error: loadError } = await supabase.from("listings")
       .select("id,title,listing_type,area,city,price_amount,currency,status")
-      .eq("owner_id", user.id).order("created_at", { ascending: false });
+      .order("created_at", { ascending: false });
     if (loadError) setError(loadError.message);
     else setListings((data || []) as Listing[]);
   }
 
 
-  async function writeAudit(action: string, entityId: string, metadata: Record<string, string | number | boolean | null> = {}) {
+  async function writeAudit(action: string, entityId: string, metadata: Record<string, string | number | boolean | null> = {}, entityType = "listing") {
     if (!supabase || !user) return;
     const { error: auditError } = await supabase.from("audit_log").insert({
       actor_id: user.id,
       action,
-      entity_type: "listing",
+      entity_type: entityType,
       entity_id: entityId,
       metadata,
     });
@@ -180,7 +182,30 @@ export default function AdminPage() {
   }
 
 
-  useEffect(() => { if (user && !mfaRequired) void loadListings(); }, [user, mfaRequired]);
+  async function loadRequests() {
+    if (!supabase || !user) return;
+    const { data, error: loadError } = await supabase.from("concierge_requests")
+      .select("id,request_type,message,preferred_contact,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (loadError) setError("Could not load concierge requests: " + loadError.message);
+    else setRequests((data || []) as ConciergeRequest[]);
+  }
+
+  async function updateRequestStatus(id: string, status: string) {
+    if (!supabase) return;
+    const { error: updateError } = await supabase.from("concierge_requests").update({ status }).eq("id", id);
+    if (updateError) setError(updateError.message);
+    else {
+      await writeAudit("concierge.status_updated", id, { status }, "concierge_request");
+      setNotice("Concierge request updated.");
+      await loadRequests();
+    }
+  }
+
+  useEffect(() => {
+    if (user && !mfaRequired) { void loadListings(); void loadRequests(); }
+  }, [user, mfaRequired]);
 
   async function sendLink(event: FormEvent) {
     event.preventDefault(); setError(""); setBusy(true);
@@ -341,9 +366,18 @@ export default function AdminPage() {
         <section className="rounded-3xl border border-[#e8e5dc] bg-white p-5 sm:p-7">
           <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98752d]">Your inventory</p><h2 className="mt-1 text-2xl font-semibold">Manage listings</h2><p className="mt-2 text-sm text-slate-500">Edit publication status or remove a listing.</p></div>
           {listings.length === 0 ? <div className="rounded-2xl bg-[#f7f7f4] p-6 text-center text-sm text-slate-500">No listings yet. Add your first one using the form.</div> : <div className="space-y-3">{listings.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.listing_type} · {[item.area,item.city].filter(Boolean).join(", ")}</p><p className="mt-2 text-xs font-semibold text-[#98752d]">{item.currency} {item.price_amount?.toLocaleString() || "Price not set"} · {item.status}</p></div><button onClick={()=>deleteListing(item.id)} aria-label="Delete listing" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button></div><div className="mt-3 flex gap-2">{item.status==="published" ? <button onClick={()=>updateStatus(item.id,"draft")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Unpublish</button> : <button onClick={()=>updateStatus(item.id,"published")} className="rounded-lg bg-[#202a27] px-3 py-2 text-xs font-semibold text-white">Publish</button>}</div></article>)}</div>}
-          <div className="mt-7 rounded-2xl bg-[#f7f7f4] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#98752d]"/>Only the authorised administrator email can access this area. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
+          <div className="mt-7 rounded-2xl bg-[#f7f7f4] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#98752d]"/>Access is granted through an active database owner/manager membership and verified multi-factor authentication. Draft listings remain private. Published listings are real inventory, not demo content.</div>
         </section>
       </div>
+      <section className="mx-auto max-w-6xl px-5 pb-10">
+        <div className="rounded-3xl border border-[#e8e5dc] bg-white p-5 sm:p-7">
+          <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98752d]">Customer support</p><h2 className="mt-1 text-2xl font-semibold">Concierge inbox</h2><p className="mt-2 text-sm text-slate-500">Requests submitted by signed-in customers.</p></div>
+          {requests.length === 0 ? <p className="rounded-2xl bg-[#f7f7f4] p-6 text-center text-sm text-slate-500">No concierge requests have been submitted.</p> : <div className="space-y-3">{requests.map(request => <article key={request.id} className="rounded-2xl border border-slate-200 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#98752d]">{request.request_type}</p><p className="mt-1 text-xs text-slate-500">{new Date(request.created_at).toLocaleString("en-NG")} · {request.preferred_contact || "No preferred contact"}</p></div><select aria-label="Request status" value={request.status} onChange={event => void updateRequestStatus(request.id, event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs"><option value="new">New</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{request.message}</p>
+          </article>)}</div>}
+        </div>
+      </section>
     </main>
   );
 }
