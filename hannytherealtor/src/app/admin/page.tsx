@@ -5,15 +5,20 @@ import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { ArrowUpRight, ImagePlus, LogOut, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
-const ADMIN_EMAIL = "doub0022@gmail.com";
 type Listing = {
   id: string; title: string; listing_type: string; area: string | null;
   city: string; price_amount: number | null; currency: string; status: string;
 };
 
 export default function AdminPage() {
-  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [email, setEmail] = useState("");
   const [user, setUser] = useState<any>(null);
+  const [role, setRole] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaQrCode, setMfaQrCode] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
   const [checking, setChecking] = useState(true);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -30,29 +35,117 @@ export default function AdminPage() {
   useEffect(() => {
     const client = supabase;
     if (!client) { setError("The database connection is not configured."); setChecking(false); return; }
-    client.auth.getUser().then(async ({ data }) => {
-      const current = data.user;
-      if (current && current.email?.toLowerCase() === ADMIN_EMAIL) {
-        setUser(current);
-        await client.from("profiles").upsert({ id: current.id, full_name: "Hanny Administrator" });
-      } else if (current) {
+    let mounted = true;
+
+    const authorize = async (current: { id: string } | null) => {
+      if (!current) {
+        if (mounted) { setUser(null); setRole(""); setMfaRequired(false); setChecking(false); }
+        return;
+      }
+
+      const { data: membership, error: membershipError } = await client
+        .from("admin_memberships")
+        .select("role,active")
+        .eq("user_id", current.id)
+        .maybeSingle();
+
+      if (!mounted) return;
+      if (membershipError || !membership?.active || !["owner", "manager"].includes(membership.role)) {
         await client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
+        setUser(null);
+        setRole("");
+        setError("This account does not have an active owner or manager membership.");
+        setChecking(false);
+        return;
+      }
+
+      setRole(membership.role);
+      setMfaRequired(true);
+      setUser(current);
+
+      const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!mounted) return;
+      if (assuranceError) {
+        setError("Could not verify multi-factor authentication. Please sign in again.");
+        setChecking(false);
+        return;
+      }
+
+      if (assurance.currentLevel === "aal2") {
+        setMfaRequired(false);
+      } else {
+        const { data: factors, error: factorError } = await client.auth.mfa.listFactors();
+        if (!mounted) return;
+        if (factorError) {
+          setError("Could not load your authenticator. Please try again.");
+        } else {
+          const verifiedFactor = factors?.totp?.find((factor) => factor.status === "verified");
+          setMfaFactorId(verifiedFactor?.id || "");
+        }
+        setMfaRequired(true);
       }
       setChecking(false);
+    };
+
+    client.auth.getUser().then(({ data, error: authError }) => {
+      if (authError && mounted) setError(authError.message);
+      void authorize(data.user);
     });
+
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
-      const current = session?.user;
-      if (current?.email?.toLowerCase() === ADMIN_EMAIL) {
-        setUser(current);
-        setError("");
-      } else if (current) {
-        void client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
-      }
+      void authorize(session?.user ?? null);
     });
-    return () => listener.subscription.unsubscribe();
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
+
+  async function beginMfaSetup() {
+    if (!supabase) return;
+    setBusy(true);
+    setError("");
+    const { data, error: enrollError } = await supabase.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "HannyTherealtor Admin",
+    });
+    if (enrollError || !data) {
+      setError(enrollError?.message || "Could not start authenticator setup.");
+    } else {
+      setMfaFactorId(data.id);
+      setMfaQrCode(data.totp.qr_code);
+      setMfaSecret(data.totp.secret);
+      setMfaCode("");
+    }
+    setBusy(false);
+  }
+
+  async function verifyMfa(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !mfaFactorId) return;
+    setBusy(true);
+    setError("");
+    const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({
+      factorId: mfaFactorId,
+      code: mfaCode.trim(),
+    });
+    if (verifyError) {
+      setError(verifyError.message);
+    } else {
+      const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assurance?.currentLevel === "aal2") {
+        setMfaRequired(false);
+        setMfaQrCode("");
+        setMfaSecret("");
+        setMfaCode("");
+        setNotice("Multi-factor authentication verified.");
+      } else {
+        setError("The session has not reached the required security level. Try again.");
+      }
+    }
+    setBusy(false);
+  }
 
   async function loadListings() {
     if (!supabase || !user) return;
@@ -63,16 +156,30 @@ export default function AdminPage() {
     else setListings((data || []) as Listing[]);
   }
 
-  useEffect(() => { if (user) void loadListings(); }, [user]);
+
+  async function writeAudit(action: string, entityId: string, metadata: Record<string, string | number | boolean | null> = {}) {
+    if (!supabase || !user) return;
+    const { error: auditError } = await supabase.from("audit_log").insert({
+      actor_id: user.id,
+      action,
+      entity_type: "listing",
+      entity_id: entityId,
+      metadata,
+    });
+    if (auditError) setError("The listing change was saved, but its audit entry failed: " + auditError.message);
+  }
+
+
+  useEffect(() => { if (user && !mfaRequired) void loadListings(); }, [user, mfaRequired]);
 
   async function sendLink(event: FormEvent) {
     event.preventDefault(); setError(""); setBusy(true);
-    if (!supabase || email.toLowerCase().trim() !== ADMIN_EMAIL) {
-      setError("Use the authorised administrator email address."); setBusy(false); return;
+    if (!supabase || !email.trim()) {
+      setError("Enter the email address for your existing administrator account."); setBusy(false); return;
     }
     const { error: authError } = await supabase.auth.signInWithOtp({
-      email: ADMIN_EMAIL,
-      options: { emailRedirectTo: window.location.origin + "/admin", shouldCreateUser: true },
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: window.location.origin + "/admin", shouldCreateUser: false },
     });
     if (authError) setError(authError.message);
     else setSent(true);
@@ -109,6 +216,7 @@ export default function AdminPage() {
         if (mediaError) setError("Listing saved, but photo details failed: " + mediaError.message);
       }
     }
+    await writeAudit("listing.created", data.id, { title: form.title.trim(), status: form.status });
     setNotice(form.status === "published" ? "Listing published." : "Draft saved. It is not visible to the public yet.");
     setForm({ title: "", listing_type: "stay", description: "", area: "", city: "Lagos", address: "", price_amount: "", currency: "NGN", price_unit: "night", bedrooms: "", bathrooms: "", max_guests: "", country_code: "NG", status: "draft" });
     setPhotos(null); await loadListings(); setBusy(false);
@@ -117,16 +225,38 @@ export default function AdminPage() {
   async function updateStatus(id: string, status: string) {
     if (!supabase) return;
     const { error: updateError } = await supabase.from("listings").update({ status }).eq("id", id);
-    if (updateError) setError(updateError.message); else { setNotice("Listing updated."); await loadListings(); }
+    if (updateError) setError(updateError.message); else { await writeAudit("listing.status_updated", id, { status }); setNotice("Listing updated."); await loadListings(); }
   }
 
   async function deleteListing(id: string) {
     if (!supabase || !window.confirm("Delete this listing permanently?")) return;
     const { error: deleteError } = await supabase.from("listings").delete().eq("id", id);
-    if (deleteError) setError(deleteError.message); else { setNotice("Listing deleted."); await loadListings(); }
+    if (deleteError) setError(deleteError.message); else { await writeAudit("listing.deleted", id); setNotice("Listing deleted."); await loadListings(); }
   }
 
   if (checking) return <main className="min-h-screen bg-[#f7f7f4] p-8 text-sm text-slate-600">Checking administrator access…</main>;
+
+  if (mfaRequired) return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-5 py-12">
+      <section className="w-full max-w-md rounded-3xl border border-[#e8e5dc] bg-white p-7 shadow-sm">
+        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f5edda] text-[#98752d]"><ShieldCheck size={24}/></div>
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">Administrator security</p>
+        <h1 className="mt-2 text-3xl font-semibold text-[#202a27]">Verify your identity</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-500">Owner and manager actions require a verified authenticator and a high-assurance session.</p>
+        {mfaQrCode ? <div className="mt-5 rounded-2xl bg-[#f7f7f4] p-4 text-center"><img src={mfaQrCode} alt="Authenticator setup QR code" className="mx-auto h-48 w-48"/><p className="mt-3 break-all text-xs text-slate-600">Manual setup key: {mfaSecret}</p></div> : null}
+        {!mfaFactorId ? <button disabled={busy} onClick={beginMfaSetup} className="mt-6 w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Preparing…" : "Set up an authenticator"}</button> : (
+          <form onSubmit={verifyMfa} className="mt-6 space-y-4">
+            <label className="block text-xs font-semibold text-slate-600">Six-digit authenticator code
+              <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-center text-lg tracking-[.4em] outline-none focus:border-[#98752d]"/>
+            </label>
+            <button disabled={busy || mfaCode.length !== 6} className="w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Verifying…" : "Verify and continue"}</button>
+          </form>
+        )}
+        {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
+        <button onClick={() => supabase?.auth.signOut()} className="mt-5 text-sm font-medium text-slate-500">Sign out</button>
+      </section>
+    </main>
+  );
 
   if (!user) return (
     <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-5 py-12">
@@ -135,7 +265,7 @@ export default function AdminPage() {
         <p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">HannyTherealtor</p>
         <h1 className="mt-2 text-3xl font-semibold text-[#202a27]">Admin Studio</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">A private space to manage your listings and platform content.</p>
-        {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{ADMIN_EMAIL}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
+        {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{email.trim()}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
           <form onSubmit={sendLink} className="mt-7 space-y-4">
             <label className="block text-xs font-semibold text-slate-600">Administrator email
               <input value={email} onChange={e => setEmail(e.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#98752d]" />
@@ -153,7 +283,7 @@ export default function AdminPage() {
     <main className="min-h-screen bg-[#f7f7f4] text-[#202a27]">
       <header className="border-b border-[#e8e5dc] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">HannyTherealtor</p><h1 className="mt-1 text-xl font-semibold">Admin Studio</h1></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">HannyTherealtor</p><h1 className="mt-1 text-xl font-semibold">Admin Studio · {role}</h1></div>
           <button onClick={() => supabase?.auth.signOut()} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"><LogOut size={16}/> Sign out</button>
         </div>
       </header>
