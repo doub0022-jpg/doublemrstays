@@ -358,3 +358,7 @@ button:active::before, a.cta:active::before {
   button::before, a.cta::before { transition: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
+
+.cta:hover, .cta:focus-visible { color: white; }
+.secondary:hover, .secondary:focus-visible { color: var(--lagoon); }
+html[data-theme="dark"] .secondary:hover, html[data-theme="dark"] .secondary:focus-visible { color: #C9F0EF; }
