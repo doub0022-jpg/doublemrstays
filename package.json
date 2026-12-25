@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "prebuild": "npm audit --json || true",
+    "build": "npm audit --json || true; node -p \"require(\\'next/package.json\\').version\"; next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
@@ -29,5 +28,8 @@
     "tailwindcss": "^3.4.0",
     "typescript": "^5.5.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "next": "15.5.31"
   }
 }
