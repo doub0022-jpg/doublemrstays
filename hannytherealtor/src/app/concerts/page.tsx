@@ -55,9 +55,9 @@ export default function ConcertsPage() {
 
   return (
     <main className="min-h-screen bg-white text-[#2E3A59]">
-      <header className="border-b border-[#e5edef]">
+      <header className="header">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link href="/" className="text-lg font-bold text-[#0F8B8D]">hannytherealtor</Link>
+          <Link href="/" aria-label="HANNYTHEREALTOR home"><img src="/logo.svg" width="190" height="50" alt="HANNYTHEREALTOR"/></Link>
           <nav className="flex items-center gap-4 text-sm">
             <Link href="/explore" className="hover:text-[#0F8B8D]">Stays</Link>
             <Link href="/detty-december" className="hover:text-[#6C3FD1]">Detty December</Link>
