@@ -126,21 +126,21 @@ export default function AdminPage() {
     if (deleteError) setError(deleteError.message); else { setNotice("Listing deleted."); await loadListings(); }
   }
 
-  if (checking) return <main className="min-h-screen bg-[#f7f7f4] p-8 text-sm text-slate-600">Checking administrator access…</main>;
+  if (checking) return <main className="min-h-screen bg-[#F4F8F9] p-8 text-sm text-slate-600">Checking administrator access…</main>;
 
   if (!user) return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4] px-5 py-12">
-      <section className="w-full max-w-md rounded-3xl border border-[#e8e5dc] bg-white p-7 shadow-sm">
-        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f5edda] text-[#98752d]"><ShieldCheck size={24}/></div>
-        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">HannyTherealtor</p>
-        <h1 className="mt-2 text-3xl font-semibold text-[#202a27]">Admin Studio</h1>
+    <main className="flex min-h-screen items-center justify-center bg-[#F4F8F9] px-5 py-12">
+      <section className="w-full max-w-md rounded-3xl border border-[#dcebec] bg-white p-7 shadow-sm">
+        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f5edda] text-[#0F8B8D]"><ShieldCheck size={24}/></div>
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#0F8B8D]">HannyTherealtor</p>
+        <h1 className="mt-2 text-3xl font-semibold text-[#0F8B8D]">Admin Studio</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">A private space to manage your listings and platform content.</p>
         {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{ADMIN_EMAIL}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
           <form onSubmit={sendLink} className="mt-7 space-y-4">
             <label className="block text-xs font-semibold text-slate-600">Administrator email
-              <input value={email} onChange={e => setEmail(e.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#98752d]" />
+              <input value={email} onChange={e => setEmail(e.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#0F8B8D]" />
             </label>
-            <button disabled={busy} className="w-full rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Email me a secure sign-in link"}</button>
+            <button disabled={busy} className="w-full rounded-xl bg-[#0F8B8D] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Email me a secure sign-in link"}</button>
           </form>
         )}
         {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
@@ -150,16 +150,16 @@ export default function AdminPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[#f7f7f4] text-[#202a27]">
-      <header className="border-b border-[#e8e5dc] bg-white">
+    <main className="min-h-screen bg-[#F4F8F9] text-[#0F8B8D]">
+      <header className="border-b border-[#dcebec] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#98752d]">HannyTherealtor</p><h1 className="mt-1 text-xl font-semibold">Admin Studio</h1></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#0F8B8D]">HannyTherealtor</p><h1 className="mt-1 text-xl font-semibold">Admin Studio</h1></div>
           <button onClick={() => supabase?.auth.signOut()} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"><LogOut size={16}/> Sign out</button>
         </div>
       </header>
       <div className="mx-auto grid max-w-6xl gap-7 px-5 py-8 lg:grid-cols-[1.1fr_.9fr]">
-        <section className="rounded-3xl border border-[#e8e5dc] bg-white p-5 sm:p-7">
-          <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98752d]">Create content</p><h2 className="mt-1 text-2xl font-semibold">Add a new listing</h2><p className="mt-2 text-sm text-slate-500">Enter the details as if you were creating a post. Save as a draft or publish it.</p></div>
+        <section className="rounded-3xl border border-[#dcebec] bg-white p-5 sm:p-7">
+          <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#0F8B8D]">Create content</p><h2 className="mt-1 text-2xl font-semibold">Add a new listing</h2><p className="mt-2 text-sm text-slate-500">Enter the details as if you were creating a post. Save as a draft or publish it.</p></div>
           <form onSubmit={saveListing} className="space-y-4">
             <label className="block text-sm font-medium">Listing title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Three-bedroom apartment in Lekki" className="admin-input"/></label>
             <div className="grid grid-cols-2 gap-3">
@@ -183,19 +183,19 @@ export default function AdminPage() {
               <label className="block text-sm font-medium">Max guests<input type="number" min="1" value={form.max_guests} onChange={e=>setForm({...form,max_guests:e.target.value})} className="admin-input"/></label>
             </div>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 p-4 text-sm">
-              <ImagePlus className="text-[#98752d]" size={22}/><span className="min-w-0 flex-1"><strong className="block">Upload listing photos</strong><span className="text-xs text-slate-500">JPG, PNG or WebP · up to 10 MB each</span></span>
+              <ImagePlus className="text-[#0F8B8D]" size={22}/><span className="min-w-0 flex-1"><strong className="block">Upload listing photos</strong><span className="text-xs text-slate-500">JPG, PNG or WebP · up to 10 MB each</span></span>
               <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={e=>setPhotos(e.target.files)} className="max-w-[135px] text-xs"/>
             </label>
             {photos?.length ? <p className="text-xs text-slate-500">{photos.length} photo(s) selected</p> : null}
-            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#202a27] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60"><Plus size={17}/>{busy ? "Saving listing…" : form.status === "published" ? "Publish listing" : "Save draft"}</button>
+            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F8B8D] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60"><Plus size={17}/>{busy ? "Saving listing…" : form.status === "published" ? "Publish listing" : "Save draft"}</button>
           </form>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
         </section>
-        <section className="rounded-3xl border border-[#e8e5dc] bg-white p-5 sm:p-7">
-          <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98752d]">Your inventory</p><h2 className="mt-1 text-2xl font-semibold">Manage listings</h2><p className="mt-2 text-sm text-slate-500">Edit publication status or remove a listing.</p></div>
-          {listings.length === 0 ? <div className="rounded-2xl bg-[#f7f7f4] p-6 text-center text-sm text-slate-500">No listings yet. Add your first one using the form.</div> : <div className="space-y-3">{listings.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.listing_type} · {[item.area,item.city].filter(Boolean).join(", ")}</p><p className="mt-2 text-xs font-semibold text-[#98752d]">{item.currency} {item.price_amount?.toLocaleString() || "Price not set"} · {item.status}</p></div><button onClick={()=>deleteListing(item.id)} aria-label="Delete listing" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button></div><div className="mt-3 flex gap-2">{item.status==="published" ? <button onClick={()=>updateStatus(item.id,"draft")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Unpublish</button> : <button onClick={()=>updateStatus(item.id,"published")} className="rounded-lg bg-[#202a27] px-3 py-2 text-xs font-semibold text-white">Publish</button>}</div></article>)}</div>}
-          <div className="mt-7 rounded-2xl bg-[#f7f7f4] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#98752d]"/>Only the authorised administrator email can access this area. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
+        <section className="rounded-3xl border border-[#dcebec] bg-white p-5 sm:p-7">
+          <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#0F8B8D]">Your inventory</p><h2 className="mt-1 text-2xl font-semibold">Manage listings</h2><p className="mt-2 text-sm text-slate-500">Edit publication status or remove a listing.</p></div>
+          {listings.length === 0 ? <div className="rounded-2xl bg-[#F4F8F9] p-6 text-center text-sm text-slate-500">No listings yet. Add your first one using the form.</div> : <div className="space-y-3">{listings.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.listing_type} · {[item.area,item.city].filter(Boolean).join(", ")}</p><p className="mt-2 text-xs font-semibold text-[#0F8B8D]">{item.currency} {item.price_amount?.toLocaleString() || "Price not set"} · {item.status}</p></div><button onClick={()=>deleteListing(item.id)} aria-label="Delete listing" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button></div><div className="mt-3 flex gap-2">{item.status==="published" ? <button onClick={()=>updateStatus(item.id,"draft")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Unpublish</button> : <button onClick={()=>updateStatus(item.id,"published")} className="rounded-lg bg-[#0F8B8D] px-3 py-2 text-xs font-semibold text-white">Publish</button>}</div></article>)}</div>}
+          <div className="mt-7 rounded-2xl bg-[#F4F8F9] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#0F8B8D]"/>Only the authorised administrator email can access this area. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
         </section>
       </div>
     </main>
