@@ -21,6 +21,7 @@ type LiveListing = { id: string; title: string; listing_type: string; area: stri
 
 export default function HomePage() {
   const [category, setCategory] = useState("All");
+  const [searchMode, setSearchMode] = useState<"Apartment" | "Car" | "Cruise">("Apartment");
   const [where, setWhere] = useState("");
   const [guests, setGuests] = useState("2 guests");
   const [saved, setSaved] = useState<number[]>([]);
@@ -62,7 +63,7 @@ export default function HomePage() {
     return categoryMatch && placeMatch;
   });
   const toggleSaved = (id: number) => setSaved(current => { const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id]; localStorage.setItem("hanny-saved", JSON.stringify(next)); return next; });
-  const search = () => { window.location.href = "/explore?q=" + encodeURIComponent(where.trim()); };
+  const search = () => { const route = searchMode === "Car" ? "/cars" : searchMode === "Cruise" ? "/cruises" : "/explore"; window.location.href = route + "?q=" + encodeURIComponent(where.trim()); };
 
   return (
     <main>
@@ -93,6 +94,11 @@ export default function HomePage() {
         </section>
 
         <section className="relative z-10 mx-auto -mt-7 max-w-[940px] px-0 sm:-mt-8" aria-label="Search stays">
+          <div className="search-tabs" role="tablist" aria-label="Search category">
+            <button type="button" role="tab" aria-selected={searchMode === "Apartment"} onClick={() => setSearchMode("Apartment")}><House size={15}/> Apartments</button>
+            <button type="button" role="tab" aria-selected={searchMode === "Car"} onClick={() => setSearchMode("Car")}><CarFront size={15}/> Cars</button>
+            <button type="button" role="tab" aria-selected={searchMode === "Cruise"} onClick={() => setSearchMode("Cruise")}><Ship size={15}/> Boat Cruises</button>
+          </div>
           <div className="search-shell">
             <div className="search-part"><label htmlFor="where">WHERE</label><input id="where" value={where} onChange={e => setWhere(e.target.value)} placeholder="Lekki, Ikoyi, Victoria Island..." list="lagos-areas"/><datalist id="lagos-areas"><option value="Victoria Island"/><option value="Ikoyi"/><option value="Lekki Phase 1"/><option value="Ajah"/><option value="Oniru"/><option value="Ikeja GRA"/><option value="Yaba"/></datalist></div>
             <div className="search-part"><label htmlFor="dates">DATES</label><input id="dates" placeholder="Add your dates" onFocus={e => e.currentTarget.type = "date"} /></div>
@@ -122,6 +128,22 @@ export default function HomePage() {
         <section id="detty" className="my-8 grid overflow-hidden rounded-[24px] bg-[#F4F8F9] md:grid-cols-2">
           <div className="flex flex-col justify-center p-7 sm:p-10"><span className="mb-3 text-xs font-bold uppercase tracking-[.16em] text-[#6C3FD1]">The Lagos season</span><h2 className="section-title text-3xl">Stay close to the music.</h2><p className="muted mt-3 max-w-md text-sm leading-6">Find a base near the venues, plan your rides and make room for the best of the city. Sample seasonal content — editable in admin.</p><a href="/detty-december" className="cta mt-5 w-fit">Plan your December <ArrowRight size={16}/></a></div>
           <div className="min-h-[230px] bg-[url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1100&q=85')] bg-cover bg-center"/>
+        </section>
+
+        <section id="concert-stays" className="my-10 scroll-mt-28">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-[#6C3FD1]">Plan around the night</p><h2 className="section-title">Stay near the concert.</h2><p className="muted mt-2 max-w-xl text-sm">Explore accommodation around Lagos event venues. Dates and availability must be confirmed with the host.</p></div>
+            <a href="/concerts" className="text-sm font-bold text-[#6C3FD1]">Explore events <ArrowRight size={15} className="inline"/></a>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
+            <div className="overflow-hidden rounded-[26px] border border-white/70 bg-white/60 p-2 shadow-xl">
+              <iframe title="Google Map centred on Eko Convention Centre, Victoria Island, Lagos" src="https://www.google.com/maps?q=Eko+Convention+Centre,+Victoria+Island,+Lagos&output=embed" width="100%" height="340" loading="lazy" referrerPolicy="no-referrer-when-downgrade" style={{border:0,borderRadius:"20px"}} allowFullScreen />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              {["Eko Convention Centre|Victoria Island","Landmark Event Centre|Oniru","Muri Okunola Park|Victoria Island"].map((item) => { const [venue,area] = item.split("|"); return <article key={venue} className="panel flex flex-col justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#6C3FD1]">Lagos venue</p><h3 className="mt-2 font-bold">{venue}</h3><p className="muted mt-1 text-xs">{area}, Lagos</p></div><div className="flex flex-wrap gap-3"><a href={"/explore?q="+encodeURIComponent(area)} className="text-xs font-bold text-[#0F8B8D]">Find a stay <ArrowRight size={13} className="inline"/></a><a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(venue+", Lagos")} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#6C3FD1]">Open map <MapPin size={13} className="inline"/></a></div></article>; })}
+            </div>
+          </div>
+          <p className="muted mt-3 text-[11px]">Google Maps preview. Live distance, traffic-aware travel times and date-specific booking availability are not connected yet.</p>
         </section>
 
         <section id="mobility" className="py-10"><div className="mb-5"><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-[#0F8B8D]">Move around Lagos</p><h2 className="section-title">More than just a place to stay</h2></div><div className="grid gap-4 sm:grid-cols-2"><div className="rounded-2xl bg-[#F4F8F9] p-6"><div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-white text-[#0F8B8D]"><CarFront/></div><h3 className="font-bold">A ride that fits your plans</h3><p className="muted mt-2 text-sm leading-6">From everyday comfort to executive chauffeur-driven rides.</p><a href="/cars" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#0F8B8D]">Explore cars <ArrowRight size={15}/></a></div><div className="rounded-2xl bg-[#F4F8F9] p-6"><div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-white text-[#0F8B8D]"><Ship/></div><h3 className="font-bold">Take it to the water</h3><p className="muted mt-2 text-sm leading-6">Private charters and memorable Lagos lagoon experiences.</p><a href="/cruises" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#0F8B8D]">Explore cruises <ArrowRight size={15}/></a></div></div></section>
