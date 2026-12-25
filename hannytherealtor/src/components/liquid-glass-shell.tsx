@@ -33,7 +33,7 @@ export default function LiquidGlassShell({ children }: { children: React.ReactNo
 
     const updateReflection = (event: PointerEvent) => {
       const target = event.target instanceof Element
-        ? event.target.closest<HTMLElement>(".glass-surface, .header, .search-shell, .panel, .listing-card, .cta, .pill, .field, .admin-input, .mobile-nav, .footer, [class*="rounded-xl"][class*="border"], [class*="rounded-2xl"][class*="border"], [class*="rounded-3xl"][class*="border"]")
+        ? event.target.closest<HTMLElement>('.glass-surface, .header, .search-shell, .panel, .listing-card, .cta, .pill, .field, .admin-input, .mobile-nav, .footer, [class*="rounded-xl"][class*="border"], [class*="rounded-2xl"][class*="border"], [class*="rounded-3xl"][class*="border"]')
         : null;
       if (!target) return;
       const rect = target.getBoundingClientRect();
