@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { Search, Heart, Star, MapPin, BedDouble, Bath, Users, ArrowRight, Menu, UserRound, CarFront, Ship, House, Waves, Sparkles, ShieldCheck, MessageCircle, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { listings } from "@/data/listings";
 import { supabase } from "@/lib/supabase";
@@ -30,6 +31,8 @@ export default function HomePage() {
   const [backendStatus, setBackendStatus] = useState<"checking" | "connected" | "unavailable">("checking");
   const [liveInventoryCount, setLiveInventoryCount] = useState<number | null>(null);
   const [liveListings, setLiveListings] = useState<LiveListing[]>([]);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const mapSectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("hanny-saved") || "[]")); } catch { setSaved([]); } }, []);
   useEffect(() => {
     let active = true;
@@ -50,6 +53,19 @@ export default function HomePage() {
     void checkBackend();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const section = mapSectionRef.current;
+    if (!section || mapLoaded) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setMapLoaded(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "160px 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [mapLoaded]);
 
   const visible = useMemo(() => listings.filter(item => {
     const categoryMatch = category === "All" || category === "Beachfront" ? (category === "All" ? true : /beach|elegushi|oniru/i.test(item.area + item.title)) : category === "Detty" ? /Victoria|Lekki|Ikoyi/i.test(item.area) : item.type === category;
