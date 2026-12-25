@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import LiquidGlassShell from "@/components/liquid-glass-shell";
 
@@ -11,6 +11,9 @@ export const metadata: Metadata = {
     description: "Your Lagos. Your stay. Your way.",
     type: "website"
   },
+};
+
+export const viewport: Viewport = {
   themeColor: "#0F8B8D"
 };
 
