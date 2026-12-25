@@ -19,7 +19,8 @@ export default function LiquidGlassShell({ children }: { children: React.ReactNo
 
   useEffect(() => {
     const root = document.documentElement;
-    const stored = window.localStorage.getItem("hanny-theme");
+    let stored: string | null = null;
+    try { stored = window.localStorage.getItem("hanny-theme"); } catch { /* Storage may be disabled. */ }
     const initial = stored === "dark" ? "dark" : "light";
     setTheme(initial);
     root.dataset.theme = initial;
@@ -58,7 +59,7 @@ export default function LiquidGlassShell({ children }: { children: React.ReactNo
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("hanny-theme", next);
+    try { window.localStorage.setItem("hanny-theme", next); } catch { /* Theme still works for this session. */ }
   };
 
   return (
