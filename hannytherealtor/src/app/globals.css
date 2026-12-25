@@ -274,3 +274,57 @@ html[data-theme="dark"] .whatsapp-float { color: #9DE5E1; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .liquid-ambient { animation: none !important; }
 }
+
+/* Shared glass treatment for page-specific cards and form surfaces */
+header:not(.header) {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 0 0 22px 22px;
+  background: rgba(255,255,255,.72);
+  box-shadow: 0 8px 30px rgba(46,58,89,.08);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-3xl"][class*="border"] {
+  border-color: rgba(255,255,255,.78);
+  box-shadow: 0 12px 34px rgba(46,58,89,.065), inset 0 1px 0 rgba(255,255,255,.82);
+}
+main [class~="bg-white"], main [class~="bg-[#F4F8F9]"] {
+  background-color: rgba(255,255,255,.58);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+main [class*="border-[#e"], main [class*="border-[#d"] { border-color: rgba(46,58,89,.10); }
+main button, main a, main input, main select, main textarea { transition-property: color, background-color, border-color, box-shadow, transform; transition-duration: .2s; }
+main button:active, main a.cta:active { transform: scale(.975); }
+main img { max-width: 100%; }
+html[data-theme="dark"] header:not(.header) {
+  background: rgba(19,67,78,.84);
+  border-color: rgba(219,248,249,.16);
+}
+html[data-theme="dark"] main [class~="bg-white"],
+html[data-theme="dark"] main [class~="bg-[#F4F8F9]"],
+html[data-theme="dark"] main [class~="bg-[#f7f7f4]"] {
+  background-color: rgba(19,67,78,.78) !important;
+  color: var(--text);
+}
+html[data-theme="dark"] main [class*="text-[#64718a]"],
+html[data-theme="dark"] main [class*="text-[#778399]"],
+html[data-theme="dark"] main [class*="text-slate-500"],
+html[data-theme="dark"] main [class*="text-slate-600"] { color: var(--muted) !important; }
+html[data-theme="dark"] main [class*="border-[#e"],
+html[data-theme="dark"] main [class*="border-[#d"],
+html[data-theme="dark"] main [class*="border-slate"] { border-color: rgba(219,248,249,.16) !important; }
+html[data-theme="dark"] main input,
+html[data-theme="dark"] main select,
+html[data-theme="dark"] main textarea { color: var(--text); background-color: rgba(9,43,53,.48); }
+html[data-theme="dark"] main option { color: #F2FAFB; background: #164451; }
+html[data-theme="dark"] main [class*="text-[#0F8B8D]"] { color: #8FE0DC !important; }
+html[data-theme="dark"] main [class*="text-[#6C3FD1]"] { color: #C5B4FF !important; }
+html[data-theme="dark"] main [class*="text-[#EF5B3C]"] { color: #FFB2A1 !important; }
+@media (max-width: 760px) {
+  header:not(.header) { border-radius: 0 0 18px 18px; }
+}
