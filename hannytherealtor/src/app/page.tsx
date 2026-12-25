@@ -56,7 +56,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const section = mapSectionRef.current;
-    if (!section || mapLoaded) return;
+    if (!section || mapLoaded || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         setMapLoaded(true);
