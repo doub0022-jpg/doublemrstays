@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "prebuild": "npm audit --json || true",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
