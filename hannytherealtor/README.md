@@ -17,7 +17,7 @@ Mobile-first Lagos marketplace for shortlets, apartments, boutique hotels, cars,
 
 - Lagoon Teal `#0F8B8D`, Sunset Coral `#EF5B3C`, Royal Violet `#6C3FD1`, white, Mist `#F4F8F9`, Slate `#2E3A59`.
 - No gold, yellow, amber or black brand colours, in any component, icon, map styling, illustration or state.
-- Use Lucide (`lucide-react)) throughout. Every feature, menu item, filter, amenity, button and empty state receives an appropriate icon.
+- Use Lucide (`lucide-react`) throughout. Every feature, menu item, filter, amenity, button and empty state receives an appropriate icon.
 - Icon colours: slate default, teal active, coral favourites/alerts, violet Detty December/premium; subtle hover/tap motion.
 - Create a custom duotone SVG icon set (teal with coral/violet accents) for categories and Lagos facilities: 24/7 Power, Generator, Inverter, Solar, Starlink/Fibre WiFi, Gated Estate, Front-door Camera, Smart Lock, Purified Water, Rooftop Pool, Lagoon View, Beachfront, Near Airport, Chauffeur, Police Escort, PS5, Snooker, DStv/Netflix and Detty December.
 - Every listing shows its most popular facilities in an icon row.
@@ -230,3 +230,8 @@ The Vercel project root directory must be `hannytherealtor`. Build command: `npm
 - Slate: #2E3A59
 
 No gold, yellow, amber or black brand colours are used.
+
+
+## Page route checklist
+
+The full page inventory, stage assignments, route statuses, navigation requirements, legal-page rules and stage-end sitemap tables are maintained in [`docs/PAGE_ROUTE_CHECKLIST.md`](docs/PAGE_ROUTE_CHECKLIST.md). This document is part of the feature checklist and must be updated whenever a route is added, moved or completed. All newly listed routes remain **Planned** until implemented and verified.
