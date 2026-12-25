@@ -464,3 +464,10 @@ html[data-theme="dark"] .listing-card {
   .liquid-ambient { animation: none !important; will-change: auto; }
   .listing-card, .listing-image img, .cta, .header, .header.is-scrolled { transition: none !important; }
 }
+
+/* Neutral utility backgrounds must not accidentally become blurred glass cards. */
+main [class~="bg-white"]:not([class*="absolute"]),
+main [class~="bg-[#F4F8F9]"]:not([class*="absolute"]) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
