@@ -41,7 +41,7 @@ export default function LiquidGlassShell({ children }: { children: React.ReactNo
       target.style.setProperty("--glass-y", `${event.clientY - rect.top}px`);
     };
 
-    document.querySelectorAll<HTMLElement>(".header, .search-shell, .panel, .listing-card, .cta, .pill, .field, .admin-input, .mobile-nav, .footer").forEach((node) => {
+    document.querySelectorAll<HTMLElement>('.header, .search-shell, .panel, .listing-card, .cta, .pill, .field, .admin-input, .mobile-nav, .footer, [class*="rounded-xl"][class*="border"], [class*="rounded-2xl"][class*="border"], [class*="rounded-3xl"][class*="border"]').forEach((node) => {
       node.classList.add("glass-surface");
     });
 
