@@ -328,3 +328,33 @@ html[data-theme="dark"] main [class*="text-[#EF5B3C]"] { color: #FFB2A1 !importa
 @media (max-width: 760px) {
   header:not(.header) { border-radius: 0 0 18px 18px; }
 }
+
+/* Press feedback and short route transitions */
+button, a.cta { position: relative; overflow: hidden; }
+button::before, a.cta::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.58);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%,-50%) scale(0);
+  transition: transform .42s ease, opacity .42s ease;
+}
+button:active::before, a.cta:active::before {
+  opacity: .3;
+  transform: translate(-50%,-50%) scale(13);
+}
+@supports (view-transition-name: root) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button::before, a.cta::before { transition: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}
