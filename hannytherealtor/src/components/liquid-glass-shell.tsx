@@ -13,6 +13,8 @@ const tabs = [
   { href: "/login", label: "Profile", icon: UserRound }
 ];
 
+const REFLECTION_SURFACES = ".header, .search-shell, .app-bottom-nav, .whatsapp-float, .theme-toggle, .glass-popover";
+
 export default function LiquidGlassShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -25,33 +27,56 @@ export default function LiquidGlassShell({ children }: { children: React.ReactNo
     setTheme(initial);
     root.dataset.theme = initial;
 
+    let scrollFrame = 0;
     const updateScroll = () => {
-      document.querySelectorAll<HTMLElement>(".header").forEach((header) => {
-        header.classList.toggle("is-scrolled", window.scrollY > 24);
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        document.querySelectorAll<HTMLElement>(".header").forEach((header) => {
+          header.classList.toggle("is-scrolled", window.scrollY > 24);
+        });
+        scrollFrame = 0;
       });
     };
 
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let pointerFrame = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerTarget: HTMLElement | null = null;
+
     const updateReflection = (event: PointerEvent) => {
-      const target = event.target instanceof Element
-        ? event.target.closest<HTMLElement>('.glass-surface, .header, .search-shell, .panel, .listing-card, .cta, .pill, .field, .admin-input, .mobile-nav, .footer, [class*="rounded-xl"][class*="border"], [class*="rounded-2xl"][class*="border"], [class*="rounded-3xl"][class*="border"]')
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      pointerTarget = event.target instanceof Element
+        ? event.target.closest<HTMLElement>(REFLECTION_SURFACES)
         : null;
-      if (!target) return;
-      const rect = target.getBoundingClientRect();
-      target.style.setProperty("--glass-x", `${event.clientX - rect.left}px`);
-      target.style.setProperty("--glass-y", `${event.clientY - rect.top}px`);
+      if (!pointerTarget || pointerFrame) return;
+
+      pointerFrame = window.requestAnimationFrame(() => {
+        if (pointerTarget?.isConnected) {
+          const rect = pointerTarget.getBoundingClientRect();
+          pointerTarget.style.setProperty("--glass-x", `${pointerX - rect.left}px`);
+          pointerTarget.style.setProperty("--glass-y", `${pointerY - rect.top}px`);
+        }
+        pointerFrame = 0;
+      });
     };
 
-    document.querySelectorAll<HTMLElement>('.header, .search-shell, .panel, .listing-card, .cta, .pill, .field, .admin-input, .mobile-nav, .footer, [class*="rounded-xl"][class*="border"], [class*="rounded-2xl"][class*="border"], [class*="rounded-3xl"][class*="border"]').forEach((node) => {
+    document.querySelectorAll<HTMLElement>(REFLECTION_SURFACES).forEach((node) => {
       node.classList.add("glass-surface");
     });
 
     window.addEventListener("scroll", updateScroll, { passive: true });
-    window.addEventListener("pointermove", updateReflection, { passive: true });
+    if (finePointer.matches) {
+      window.addEventListener("pointermove", updateReflection, { passive: true });
+    }
     updateScroll();
 
     return () => {
       window.removeEventListener("scroll", updateScroll);
       window.removeEventListener("pointermove", updateReflection);
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
     };
   }, []);
 
