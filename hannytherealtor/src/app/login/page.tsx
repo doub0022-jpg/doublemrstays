@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const next = params.get("next")?.startsWith("/") && !params.get("next")?.startsWith("//") ? params.get("next")! : "/";
+  const next = typeof window === "undefined" ? "/" : (() => { const candidate = new URLSearchParams(window.location.search).get("next"); return candidate?.startsWith("/") && !candidate.startsWith("//") ? candidate : "/"; })();
   const [mode, setMode] = useState<"login"|"signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,7 +64,6 @@ export default function LoginPage() {
     </form>
     {message && <p role="status" className="mt-4 rounded-xl bg-teal-50 p-3 text-sm text-teal-800">{message}</p>}
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {params.get("error") && <p role="alert" className="mt-4 text-sm text-red-700">The sign-in link could not be verified. Request a new link or try again.</p>}
     <p className="mt-6 text-center text-xs text-slate-400">By continuing, you agree to the website terms and privacy notice.</p>
     <Link href="/" className="mt-5 block text-center text-sm text-slate-500">Return to website</Link>
   </section></main>;
