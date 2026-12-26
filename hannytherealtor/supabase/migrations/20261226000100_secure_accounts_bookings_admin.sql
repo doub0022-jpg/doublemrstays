@@ -336,3 +336,43 @@ CREATE INDEX IF NOT EXISTS notification_outbox_queue_idx
   ON public.notification_outbox(status, created_at) WHERE status = 'queued';
 ALTER TABLE public.notification_outbox ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.notification_outbox FROM anon, authenticated;
+
+
+-- Explicit operational privileges: table grants alone never bypass RLS.
+-- Admin actions require an active owner membership AND an aal2 session.
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bookings TO authenticated;
+GRANT SELECT ON public.payments TO authenticated;
+GRANT SELECT ON public.booking_addons TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.concierge_requests TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.events TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.reviews TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.promo_banners TO authenticated;
+GRANT UPDATE ON public.account_deletion_requests TO authenticated;
+GRANT UPDATE ON public.id_verification_requests TO authenticated;
+GRANT SELECT ON public.reviews, public.promo_banners TO anon;
+
+DROP POLICY IF EXISTS hanny_admin_manage_bookings ON public.bookings;
+CREATE POLICY hanny_admin_manage_bookings ON public.bookings
+  FOR ALL TO authenticated USING (public.hanny_admin_mfa_ok())
+  WITH CHECK (public.hanny_admin_mfa_ok());
+
+DROP POLICY IF EXISTS hanny_admin_read_payments ON public.payments;
+CREATE POLICY hanny_admin_read_payments ON public.payments
+  FOR SELECT TO authenticated USING (public.hanny_admin_mfa_ok());
+
+DROP POLICY IF EXISTS hanny_admin_read_booking_addons ON public.booking_addons;
+CREATE POLICY hanny_admin_read_booking_addons ON public.booking_addons
+  FOR SELECT TO authenticated USING (public.hanny_admin_mfa_ok());
+
+DROP POLICY IF EXISTS hanny_admin_read_profiles ON public.profiles;
+CREATE POLICY hanny_admin_read_profiles ON public.profiles
+  FOR SELECT TO authenticated USING (public.hanny_admin_mfa_ok());
+
+DROP POLICY IF EXISTS hanny_admin_manage_events ON public.events;
+CREATE POLICY hanny_admin_manage_events ON public.events
+  FOR ALL TO authenticated USING (public.hanny_admin_mfa_ok())
+  WITH CHECK (public.hanny_admin_mfa_ok());
+
+-- Payment status is deliberately not client-editable. Paystack webhooks must verify
+-- the provider signature and transaction status in a server-only handler.
