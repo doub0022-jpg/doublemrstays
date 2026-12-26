@@ -1,0 +1,10 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+
+export default function ForgotPasswordPage() {
+  const [email,setEmail]=useState(""); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState("");
+  async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setMessage("");try{const supabase=createSupabaseBrowserClient();const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:location.origin+"/auth/callback?next=/auth/update-password"});if(error)throw error;setMessage("If this email belongs to an account, a password reset link has been sent.");}catch(err){setError(err instanceof Error?err.message:"Could not request a reset link.");}finally{setBusy(false);}}
+  return <main className="min-h-screen bg-[#F4F8F9] px-5 py-12"><section className="mx-auto max-w-md rounded-3xl border border-[#dcebec] bg-white p-7 shadow-xl"><p className="text-xs font-bold tracking-[.18em] text-[#0F8B8D]">HANNYTHEREALTOR</p><h1 className="mt-3 text-3xl font-semibold text-[#0F8B8D]">Reset password</h1><p className="mt-2 text-sm text-slate-500">Enter your account email. We will send a secure reset link.</p><form onSubmit={submit} className="mt-6 space-y-4"><label className="block text-sm font-medium">Email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3"/></label><button disabled={busy} className="w-full rounded-xl bg-[#0F8B8D] px-4 py-3 text-sm font-semibold text-white">{busy?"Sending…":"Send reset link"}</button></form>{message&&<p role="status" className="mt-4 rounded-xl bg-teal-50 p-3 text-sm text-teal-800">{message}</p>}{error&&<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}<Link href="/login" className="mt-6 block text-center text-sm text-slate-500">Back to login</Link></section></main>;
+}
