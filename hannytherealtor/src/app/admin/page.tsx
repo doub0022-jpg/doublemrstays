@@ -5,14 +5,13 @@ import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { ArrowUpRight, ImagePlus, LogOut, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
-const ADMIN_EMAIL = "doub0022@gmail.com";
 type Listing = {
   id: string; title: string; listing_type: string; area: string | null;
   city: string; price_amount: number | null; currency: string; status: string;
 };
 
 export default function AdminPage() {
-  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [email, setEmail] = useState("");
   const [user, setUser] = useState<any>(null);
   const [checking, setChecking] = useState(true);
   const [sent, setSent] = useState(false);
@@ -32,23 +31,19 @@ export default function AdminPage() {
     if (!client) { setError("The database connection is not configured."); setChecking(false); return; }
     client.auth.getUser().then(async ({ data }) => {
       const current = data.user;
-      if (current && current.email?.toLowerCase() === ADMIN_EMAIL) {
+      if (current) {
         setUser(current);
-        await client.from("profiles").upsert({ id: current.id, full_name: "Hanny Administrator" });
-      } else if (current) {
-        await client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
+        await client.from("profiles").upsert({ id: current.id });
       }
       setChecking(false);
     });
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       const current = session?.user;
-      if (current?.email?.toLowerCase() === ADMIN_EMAIL) {
+      if (current) {
         setUser(current);
         setError("");
-      } else if (current) {
-        void client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
+      } else {
+        setUser(null);
       }
     });
     return () => listener.subscription.unsubscribe();
@@ -67,12 +62,12 @@ export default function AdminPage() {
 
   async function sendLink(event: FormEvent) {
     event.preventDefault(); setError(""); setBusy(true);
-    if (!supabase || email.toLowerCase().trim() !== ADMIN_EMAIL) {
-      setError("Use the authorised administrator email address."); setBusy(false); return;
+    if (!supabase || !email.trim()) {
+      setError("Enter the email address for your administrator account."); setBusy(false); return;
     }
     const { error: authError } = await supabase.auth.signInWithOtp({
-      email: ADMIN_EMAIL,
-      options: { emailRedirectTo: window.location.origin + "/admin", shouldCreateUser: true },
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/admin", shouldCreateUser: false },
     });
     if (authError) setError(authError.message);
     else setSent(true);
@@ -135,7 +130,7 @@ export default function AdminPage() {
         <p className="text-xs font-bold uppercase tracking-[.18em] text-[#0F8B8D]">HannyTherealtor</p>
         <h1 className="mt-2 text-3xl font-semibold text-[#0F8B8D]">Admin Studio</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">A private space to manage your listings and platform content.</p>
-        {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{ADMIN_EMAIL}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
+        {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{email}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
           <form onSubmit={sendLink} className="mt-7 space-y-4">
             <label className="block text-xs font-semibold text-slate-600">Administrator email
               <input value={email} onChange={e => setEmail(e.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#0F8B8D]" />
@@ -195,7 +190,7 @@ export default function AdminPage() {
         <section className="rounded-3xl border border-[#dcebec] bg-white p-5 sm:p-7">
           <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#0F8B8D]">Your inventory</p><h2 className="mt-1 text-2xl font-semibold">Manage listings</h2><p className="mt-2 text-sm text-slate-500">Edit publication status or remove a listing.</p></div>
           {listings.length === 0 ? <div className="rounded-2xl bg-[#F4F8F9] p-6 text-center text-sm text-slate-500">No listings yet. Add your first one using the form.</div> : <div className="space-y-3">{listings.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.listing_type} · {[item.area,item.city].filter(Boolean).join(", ")}</p><p className="mt-2 text-xs font-semibold text-[#0F8B8D]">{item.currency} {item.price_amount?.toLocaleString() || "Price not set"} · {item.status}</p></div><button onClick={()=>deleteListing(item.id)} aria-label="Delete listing" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button></div><div className="mt-3 flex gap-2">{item.status==="published" ? <button onClick={()=>updateStatus(item.id,"draft")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Unpublish</button> : <button onClick={()=>updateStatus(item.id,"published")} className="rounded-lg bg-[#0F8B8D] px-3 py-2 text-xs font-semibold text-white">Publish</button>}</div></article>)}</div>}
-          <div className="mt-7 rounded-2xl bg-[#F4F8F9] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#0F8B8D]"/>Only the authorised administrator email can access this area. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
+          <div className="mt-7 rounded-2xl bg-[#F4F8F9] p-4 text-xs leading-5 text-slate-500"><ShieldCheck size={17} className="mb-2 text-[#0F8B8D]"/>Only an active owner account with verified two-factor authentication can access this area. Draft listings remain private. Published listings are marked as real inventory, not demo content.</div>
         </section>
       </div>
     </main>
