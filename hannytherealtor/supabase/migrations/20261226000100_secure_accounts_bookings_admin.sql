@@ -300,7 +300,7 @@ BEGIN
   );
   IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.hanny_capture_admin_change() FROM PUBLIC;
 
 DO $$
