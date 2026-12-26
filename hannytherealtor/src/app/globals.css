@@ -471,3 +471,312 @@ main [class~="bg-[#F4F8F9]"]:not([class*="absolute"]) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+
+/* Premium liquid-glass finish: soft colour fields, edge refraction and controlled sheen. */
+.liquid-ambient {
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(15,139,141,.19), transparent 31%),
+    radial-gradient(ellipse at 86% 20%, rgba(108,63,209,.16), transparent 29%),
+    radial-gradient(ellipse at 54% 88%, rgba(239,91,60,.13), transparent 33%),
+    linear-gradient(135deg, rgba(244,248,249,.42), rgba(255,255,255,.08));
+}
+.liquid-ambient::before,
+.liquid-ambient::after {
+  content: "";
+  position: absolute;
+  width: min(48vw, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .48;
+  will-change: transform, opacity;
+}
+.liquid-ambient::before {
+  top: 8%; left: 4%;
+  background: radial-gradient(circle, rgba(15,139,141,.22), rgba(15,139,141,.04) 48%, transparent 72%);
+  animation: lagoon-orbit 38s ease-in-out infinite alternate;
+}
+.liquid-ambient::after {
+  right: 2%; bottom: 4%;
+  background: radial-gradient(circle, rgba(108,63,209,.18), rgba(239,91,60,.07) 52%, transparent 74%);
+  animation: violet-orbit 46s ease-in-out infinite alternate;
+}
+@keyframes lagoon-orbit {
+  from { transform: translate3d(-2%, -1%, 0) scale(.96); opacity: .34; }
+  to { transform: translate3d(8%, 5%, 0) scale(1.06); opacity: .58; }
+}
+@keyframes violet-orbit {
+  from { transform: translate3d(3%, 2%, 0) scale(1.04); opacity: .34; }
+  to { transform: translate3d(-8%, -5%, 0) scale(.94); opacity: .56; }
+}
+.glass-surface {
+  border-color: rgba(255,255,255,.62);
+  box-shadow: var(--glass-shadow), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.glass-surface::after {
+  background:
+    radial-gradient(260px circle at var(--glass-x, 50%) var(--glass-y, 0%), rgba(255,255,255,.30), transparent 68%),
+    linear-gradient(115deg, transparent 18%, rgba(255,255,255,.11) 42%, transparent 64%);
+  background-size: auto, 220% 100%;
+  background-position: center, -130% 0;
+  opacity: .46;
+}
+@media (hover: hover) and (pointer: fine) {
+  .glass-surface:hover::after {
+    opacity: .78;
+    background-position: center, 130% 0;
+    transition: background-position .8s cubic-bezier(.2,.65,.2,1), opacity .25s ease;
+  }
+  .search-shell:hover, .header.is-scrolled:hover, .app-bottom-nav:hover {
+    box-shadow: 0 18px 46px rgba(46,58,89,.15), inset 0 1px 0 rgba(255,255,255,.92);
+  }
+}
+.glass-surface:active::after { opacity: .8; }
+.header.is-scrolled {
+  background: rgba(255,255,255,.74);
+  -webkit-backdrop-filter: blur(13px) saturate(1.28);
+  backdrop-filter: blur(13px) saturate(1.28);
+}
+.search-shell {
+  background: rgba(255,255,255,.79);
+  -webkit-backdrop-filter: blur(13px) saturate(1.3);
+  backdrop-filter: blur(13px) saturate(1.3);
+}
+.field, .admin-input, main input[class*="rounded-"], main select[class*="rounded-"], main textarea[class*="rounded-"] {
+  background: rgba(15,139,141,.075);
+  border-color: rgba(15,139,141,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 5px 16px rgba(46,58,89,.035);
+}
+.price, [data-price], .admin-stat {
+  border: 1px solid rgba(108,63,209,.18);
+  background: linear-gradient(135deg, rgba(108,63,209,.10), rgba(15,139,141,.08));
+  border-radius: 14px;
+}
+.admin-input:focus, .field:focus, main input[class*="rounded-"]:focus, main select[class*="rounded-"]:focus, main textarea[class*="rounded-"]:focus {
+  background: rgba(15,139,141,.12);
+  border-color: rgba(15,139,141,.55);
+  box-shadow: 0 0 0 3px rgba(15,139,141,.13), inset 0 1px 0 rgba(255,255,255,.8);
+}
+html[data-theme="dark"] .field, html[data-theme="dark"] .admin-input,
+html[data-theme="dark"] main input[class*="rounded-"], html[data-theme="dark"] main select[class*="rounded-"],
+html[data-theme="dark"] main textarea[class*="rounded-"] {
+  background: rgba(15,139,141,.19);
+  border-color: rgba(143,224,220,.24);
+}
+html[data-theme="dark"] .price, html[data-theme="dark"] [data-price], html[data-theme="dark"] .admin-stat {
+  background: linear-gradient(135deg, rgba(108,63,209,.24), rgba(15,139,141,.18));
+  border-color: rgba(197,180,255,.2);
+}
+@media (max-width: 760px) {
+  .liquid-ambient::before, .liquid-ambient::after { animation: none !important; transform: none !important; will-change: auto; }
+  .glass-surface::after { background: none; opacity: 0; }
+  .header, .header.is-scrolled, .search-shell, .search-tabs, .app-bottom-nav, .whatsapp-float, .theme-toggle {
+    -webkit-backdrop-filter: blur(8px) saturate(1.12) !important;
+    backdrop-filter: blur(8px) saturate(1.12) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .header, .header.is-scrolled, .search-shell, .search-tabs, .app-bottom-nav, .whatsapp-float,
+  .theme-toggle, .glass-popover, .panel, .listing-card, .field, .admin-input,
+  main input[class*="rounded-"], main select[class*="rounded-"], main textarea[class*="rounded-"] {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: #F4F8F9 !important; border-color: rgba(46,58,89,.16) !important;
+  }
+  html[data-theme="dark"] .header, html[data-theme="dark"] .header.is-scrolled,
+  html[data-theme="dark"] .search-shell, html[data-theme="dark"] .search-tabs,
+  html[data-theme="dark"] .app-bottom-nav, html[data-theme="dark"] .whatsapp-float,
+  html[data-theme="dark"] .theme-toggle, html[data-theme="dark"] .glass-popover,
+  html[data-theme="dark"] .panel, html[data-theme="dark"] .listing-card,
+  html[data-theme="dark"] .field, html[data-theme="dark"] .admin-input {
+    background: #164451 !important; border-color: rgba(219,248,249,.2) !important;
+  }
+  .liquid-ambient::before, .liquid-ambient::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-ambient::before, .liquid-ambient::after { animation: none !important; }
+  .glass-surface::after { transition: none !important; }
+}
+
+
+/* HANNY crystal-glass visual system — static surfaces, zero motion. */
+:root {
+  --crystal-radius: 20px;
+  --crystal-light: rgba(255,255,255,.76);
+  --crystal-rim: rgba(255,255,255,.92);
+  --crystal-shadow: 0 10px 28px rgba(46,58,89,.075);
+  --crystal-blur: 12px;
+}
+html, body { scroll-behavior: auto !important; }
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.liquid-ambient {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 12% 10%, rgba(15,139,141,.075), transparent 34%),
+    radial-gradient(ellipse at 88% 12%, rgba(108,63,209,.055), transparent 32%),
+    linear-gradient(145deg, #F7FAFB, #F1F6F7);
+  filter: none !important;
+  transform: none !important;
+  opacity: 1;
+}
+.liquid-ambient::before, .liquid-ambient::after { display: none !important; }
+
+/* Glass is reserved for navigation, cards and primary action surfaces. */
+.header, .header.is-scrolled, header:not(.header),
+.search-shell, .search-tabs, .app-bottom-nav, .whatsapp-float, .theme-toggle,
+.listing-card, .panel, .footer, .cta, .search-button,
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-3xl"][class*="border"] {
+  position: relative;
+  border: 1px solid var(--crystal-rim) !important;
+  border-radius: var(--crystal-radius) !important;
+  background-color: var(--crystal-light) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255,255,255,.34), transparent 28%),
+    radial-gradient(circle at 100% 100%, rgba(108,63,209,.035), transparent 24%),
+    radial-gradient(circle at 100% 0%, rgba(15,139,141,.035), transparent 22%) !important;
+  box-shadow: var(--crystal-shadow), inset 0 1px 0 rgba(255,255,255,.96) !important;
+  -webkit-backdrop-filter: blur(var(--crystal-blur)) saturate(1.12) !important;
+  backdrop-filter: blur(var(--crystal-blur)) saturate(1.12) !important;
+}
+.header, .header.is-scrolled, header:not(.header) {
+  border-radius: 0 0 var(--crystal-radius) var(--crystal-radius) !important;
+}
+.listing-card, .panel, .footer,
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-3xl"][class*="border"] {
+  border-color: rgba(255,255,255,.86) !important;
+}
+.listing-card, .panel { overflow: hidden; }
+.search-shell { border-radius: 22px !important; }
+.search-tabs, .app-bottom-nav { border-radius: 18px !important; }
+.cta, .search-button {
+  border: 1px solid rgba(255,255,255,.66) !important;
+  border-radius: 15px !important;
+  box-shadow: 0 7px 18px rgba(46,58,89,.09), inset 0 1px 0 rgba(255,255,255,.36) !important;
+}
+.cta { background-color: var(--coral) !important; }
+.cta.secondary { background-color: rgba(255,255,255,.82) !important; color: var(--lagoon) !important; }
+.search-button { background-color: var(--coral) !important; }
+.glass-surface::after, button::before, a.cta::before { display: none !important; content: none !important; }
+.listing-card:hover, .cta:hover, .whatsapp-float:hover, .category:hover,
+.header.is-scrolled:hover, .search-shell:hover, .app-bottom-nav:hover,
+.listing-card:active, .cta:active, button:active, a.cta:active {
+  transform: none !important;
+  filter: none !important;
+}
+.cta:active, .search-button:active, button[aria-selected="true"],
+.pill.active, .category.active, .app-bottom-nav a.active {
+  background-color: rgba(15,139,141,.18) !important;
+  border-color: rgba(15,139,141,.48) !important;
+  color: var(--lagoon) !important;
+  box-shadow: inset 0 1px 3px rgba(46,58,89,.08) !important;
+}
+.cta:active, .search-button:active { background-color: rgba(239,91,60,.22) !important; }
+.field, .admin-input, main input, main select, main textarea {
+  border-radius: 12px !important;
+  background: rgba(255,255,255,.88) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="dark"] {
+  --crystal-light: rgba(19,67,78,.84);
+  --crystal-rim: rgba(219,248,249,.28);
+  --crystal-shadow: 0 10px 28px rgba(5,28,37,.24);
+  --page: #102F3A;
+}
+html[data-theme="dark"] .liquid-ambient {
+  background:
+    radial-gradient(ellipse at 12% 10%, rgba(15,139,141,.15), transparent 34%),
+    radial-gradient(ellipse at 88% 12%, rgba(108,63,209,.12), transparent 32%),
+    linear-gradient(145deg, #102F3A, #0D2934);
+}
+html[data-theme="dark"] .header,
+html[data-theme="dark"] .header.is-scrolled,
+html[data-theme="dark"] header:not(.header),
+html[data-theme="dark"] .search-shell,
+html[data-theme="dark"] .search-tabs,
+html[data-theme="dark"] .app-bottom-nav,
+html[data-theme="dark"] .whatsapp-float,
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .listing-card,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .footer,
+html[data-theme="dark"] .cta,
+html[data-theme="dark"] .search-button,
+html[data-theme="dark"] main [class*="rounded-2xl"][class*="border"],
+html[data-theme="dark"] main [class*="rounded-3xl"][class*="border"] {
+  border-color: var(--crystal-rim) !important;
+  background-color: var(--crystal-light) !important;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255,255,255,.10), transparent 28%),
+    radial-gradient(circle at 100% 100%, rgba(108,63,209,.055), transparent 24%),
+    radial-gradient(circle at 100% 0%, rgba(15,139,141,.055), transparent 22%) !important;
+  color: var(--text);
+}
+html[data-theme="dark"] .cta,
+html[data-theme="dark"] .search-button { background-color: var(--coral) !important; color: white !important; }
+html[data-theme="dark"] .cta.secondary { background-color: rgba(19,67,78,.92) !important; color: #9DE5E1 !important; }
+html[data-theme="dark"] .field,
+html[data-theme="dark"] .admin-input,
+html[data-theme="dark"] main input,
+html[data-theme="dark"] main select,
+html[data-theme="dark"] main textarea {
+  background: rgba(9,43,53,.92) !important;
+  color: var(--text) !important;
+  border-color: rgba(219,248,249,.2) !important;
+}
+html[data-theme="dark"] .search-part input,
+html[data-theme="dark"] .search-part select { color: var(--text); }
+html[data-theme="dark"] .search-part input::placeholder,
+html[data-theme="dark"] .field::placeholder,
+html[data-theme="dark"] .admin-input::placeholder { color: #A8C2C8; }
+
+/* Opaque fallback for browsers/devices where transparency is unavailable or costly. */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .header, .header.is-scrolled, header:not(.header), .search-shell, .search-tabs,
+  .app-bottom-nav, .whatsapp-float, .theme-toggle, .listing-card, .panel, .footer,
+  .cta, .search-button, main [class*="rounded-2xl"][class*="border"],
+  main [class*="rounded-3xl"][class*="border"] {
+    background: #F4F8F9 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme="dark"] .header, html[data-theme="dark"] .header.is-scrolled,
+  html[data-theme="dark"] header:not(.header), html[data-theme="dark"] .search-shell,
+  html[data-theme="dark"] .search-tabs, html[data-theme="dark"] .app-bottom-nav,
+  html[data-theme="dark"] .whatsapp-float, html[data-theme="dark"] .theme-toggle,
+  html[data-theme="dark"] .listing-card, html[data-theme="dark"] .panel,
+  html[data-theme="dark"] .footer, html[data-theme="dark"] .cta,
+  html[data-theme="dark"] .search-button,
+  html[data-theme="dark"] main [class*="rounded-2xl"][class*="border"],
+  html[data-theme="dark"] main [class*="rounded-3xl"][class*="border"] { background: #164451 !important; }
+}
+@media (prefers-reduced-transparency: reduce), (update: slow) {
+  .header, .header.is-scrolled, header:not(.header), .search-shell, .search-tabs,
+  .app-bottom-nav, .whatsapp-float, .theme-toggle, .listing-card, .panel, .footer,
+  .cta, .search-button, main [class*="rounded-2xl"][class*="border"],
+  main [class*="rounded-3xl"][class*="border"] {
+    background: #F4F8F9 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme="dark"] .header, html[data-theme="dark"] .header.is-scrolled,
+  html[data-theme="dark"] header:not(.header), html[data-theme="dark"] .search-shell,
+  html[data-theme="dark"] .search-tabs, html[data-theme="dark"] .app-bottom-nav,
+  html[data-theme="dark"] .whatsapp-float, html[data-theme="dark"] .theme-toggle,
+  html[data-theme="dark"] .listing-card, html[data-theme="dark"] .panel,
+  html[data-theme="dark"] .footer, html[data-theme="dark"] .cta,
+  html[data-theme="dark"] .search-button,
+  html[data-theme="dark"] main [class*="rounded-2xl"][class*="border"],
+  html[data-theme="dark"] main [class*="rounded-3xl"][class*="border"] { background: #164451 !important; }
+}
+@media (max-width: 760px) {
+  :root { --crystal-blur: 8px; }
+  .container { width: min(100% - 28px, 560px); }
+  .header.is-scrolled { width: calc(100% - 18px); top: 7px; }
+}
