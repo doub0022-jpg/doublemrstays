@@ -20,6 +20,106 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [busy, setBusy] = useState(false);
+  const [mfaStep, setMfaStep] = useState<"none" | "enroll" | "challenge">("none");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaQrCode, setMfaQrCode] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+
+  async function continueWithMfa(current: any) {
+    if (!supabase) return;
+    setChecking(true);
+    setError("");
+    setMfaStep("none");
+    try {
+      const { data: assurance, error: assuranceError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) throw assuranceError;
+
+      if (assurance?.currentLevel === "aal2") {
+        setUser(current);
+        setMfaStep("none");
+        await supabase.from("profiles").upsert({
+          id: current.id,
+          full_name: "Hanny Administrator",
+        });
+        return;
+      }
+
+      const { data: factors, error: factorsError } =
+        await supabase.auth.mfa.listFactors();
+      if (factorsError) throw factorsError;
+
+      const verifiedTotp = factors?.totp?.find(
+        (factor: { status: string }) => factor.status === "verified"
+      );
+
+      if (verifiedTotp) {
+        setMfaFactorId(verifiedTotp.id);
+        setMfaQrCode("");
+        setMfaStep("challenge");
+      } else {
+        const { data: enrollment, error: enrollmentError } =
+          await supabase.auth.mfa.enroll({
+            factorType: "totp",
+            friendlyName: "HANNYTHEREALTOR Admin",
+          });
+        if (enrollmentError) throw enrollmentError;
+        setMfaFactorId(enrollment.id);
+        setMfaQrCode(enrollment.totp.qr_code);
+        setMfaStep("enroll");
+      }
+    } catch (mfaError) {
+      setError(mfaError instanceof Error ? mfaError.message : "Could not prepare administrator MFA.");
+      setMfaStep("none");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function verifyMfa(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !mfaFactorId || !mfaCode.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { data: challenge, error: challengeError } =
+        await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (challengeError) throw challengeError;
+
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: mfaFactorId,
+        challengeId: challenge.id,
+        code: mfaCode.trim(),
+      });
+      if (verifyError) throw verifyError;
+
+      const { data: assurance, error: assuranceError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) throw assuranceError;
+      if (assurance?.currentLevel !== "aal2") {
+        throw new Error("MFA verification did not establish an aal2 session. Please try again.");
+      }
+
+      const { data: authData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!authData.user || authData.user.email?.toLowerCase() !== ADMIN_EMAIL) {
+        throw new Error("This account is not authorised to access the administrator area.");
+      }
+
+      setUser(authData.user);
+      setMfaStep("none");
+      setMfaQrCode("");
+      setMfaCode("");
+      await supabase.from("profiles").upsert({
+        id: authData.user.id,
+        full_name: "Hanny Administrator",
+      });
+    } catch (mfaError) {
+      setError(mfaError instanceof Error ? mfaError.message : "The authenticator code could not be verified.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const [photos, setPhotos] = useState<FileList | null>(null);
   const [form, setForm] = useState({
     title: "", listing_type: "stay", description: "", area: "", city: "Lagos",
@@ -30,25 +130,37 @@ export default function AdminPage() {
   useEffect(() => {
     const client = supabase;
     if (!client) { setError("The database connection is not configured."); setChecking(false); return; }
-    client.auth.getUser().then(async ({ data }) => {
-      const current = data.user;
-      if (current && current.email?.toLowerCase() === ADMIN_EMAIL) {
-        setUser(current);
-        await client.from("profiles").upsert({ id: current.id, full_name: "Hanny Administrator" });
-      } else if (current) {
-        await client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
+
+    client.auth.getUser().then(({ data, error: userError }) => {
+      if (userError) {
+        setError(userError.message);
+        setChecking(false);
+        return;
       }
-      setChecking(false);
+      const current = data.user;
+      if (current?.email?.toLowerCase() === ADMIN_EMAIL) {
+        void continueWithMfa(current);
+      } else {
+        if (current) {
+          void client.auth.signOut();
+          setError("This account is not authorised to access the administrator area.");
+        }
+        setChecking(false);
+      }
     });
+
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       const current = session?.user;
       if (current?.email?.toLowerCase() === ADMIN_EMAIL) {
-        setUser(current);
-        setError("");
-      } else if (current) {
-        void client.auth.signOut();
-        setError("This account is not authorised to access the administrator area.");
+        window.setTimeout(() => void continueWithMfa(current), 0);
+      } else {
+        setUser(null);
+        setMfaStep("none");
+        if (current) {
+          void client.auth.signOut();
+          setError("This account is not authorised to access the administrator area.");
+        }
+        setChecking(false);
       }
     });
     return () => listener.subscription.unsubscribe();
@@ -134,14 +246,38 @@ export default function AdminPage() {
         <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f5edda] text-[#0F8B8D]"><ShieldCheck size={24}/></div>
         <p className="text-xs font-bold uppercase tracking-[.18em] text-[#0F8B8D]">HannyTherealtor</p>
         <h1 className="mt-2 text-3xl font-semibold text-[#0F8B8D]">Admin Studio</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">A private space to manage your listings and platform content.</p>
-        {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{ADMIN_EMAIL}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
-          <form onSubmit={sendLink} className="mt-7 space-y-4">
-            <label className="block text-xs font-semibold text-slate-600">Administrator email
-              <input value={email} onChange={e => setEmail(e.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#0F8B8D]" />
-            </label>
-            <button disabled={busy} className="w-full rounded-xl bg-[#0F8B8D] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Email me a secure sign-in link"}</button>
-          </form>
+        {mfaStep !== "none" ? (
+          <>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              {mfaStep === "enroll"
+                ? "Set up an authenticator app to secure administrator access."
+                : "Enter the current code from your authenticator app to continue."}
+            </p>
+            {mfaStep === "enroll" && mfaQrCode && (
+              <div className="mt-6 space-y-3 text-center">
+                <img src={mfaQrCode} alt="Scan this QR code with your authenticator app" className="mx-auto h-52 w-52 rounded-xl border border-slate-200 bg-white p-2" />
+                <p className="text-xs leading-5 text-slate-500">Scan this QR code with your authenticator app, then enter the six-digit code below.</p>
+              </div>
+            )}
+            <form onSubmit={verifyMfa} className="mt-6 space-y-4">
+              <label className="block text-xs font-semibold text-slate-600">Authenticator code
+                <input value={mfaCode} onChange={e => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-center text-lg tracking-[.35em] outline-none focus:border-[#0F8B8D]" />
+              </label>
+              <button disabled={busy || mfaCode.length !== 6} className="w-full rounded-xl bg-[#0F8B8D] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Verifying…" : "Verify and continue"}</button>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-sm leading-6 text-slate-500">A private space to manage your listings and platform content.</p>
+            {sent ? <div className="mt-6 rounded-2xl bg-[#f0f7f3] p-4 text-sm leading-6 text-[#245b42]">A secure sign-in link has been requested for <strong>{ADMIN_EMAIL}</strong>. Check your inbox and open the link on this device. If the email does not arrive, check your spam folder.</div> : (
+              <form onSubmit={sendLink} className="mt-7 space-y-4">
+                <label className="block text-xs font-semibold text-slate-600">Administrator email
+                  <input value={email} onChange={e => setEmail(e.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#0F8B8D]" />
+                </label>
+                <button disabled={busy} className="w-full rounded-xl bg-[#0F8B8D] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Email me a secure sign-in link"}</button>
+              </form>
+            )}
+          </>
         )}
         {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
         <a href="/" className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-slate-500">Return to website <ArrowUpRight size={15}/></a>
