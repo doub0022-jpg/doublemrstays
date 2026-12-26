@@ -18,8 +18,14 @@ export async function middleware(request: NextRequest) {
     },
   });
 
+  const redirectWithCookies = (path: string) => {
+    const redirectResponse = NextResponse.redirect(new URL(path, request.url));
+    response.cookies.getAll().forEach(cookie => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
+  };
+
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL("/login?next=/admin", request.url));
+  if (!user) return redirectWithCookies("/login?next=/admin");
 
   const { data: membership, error } = await supabase
     .from("admin_memberships")
@@ -29,11 +35,11 @@ export async function middleware(request: NextRequest) {
     .eq("role", "owner")
     .maybeSingle();
 
-  if (error || !membership) return NextResponse.redirect(new URL("/?error=admin-only", request.url));
+  if (error || !membership) return redirectWithCookies("/?error=admin-only");
 
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.currentLevel !== "aal2") {
-    return NextResponse.redirect(new URL("/auth/mfa?next=/admin", request.url));
+    return redirectWithCookies("/auth/mfa?next=/admin");
   }
   return response;
 }
