@@ -1,11 +1,11 @@
 "use client";
 import { useEffect,useState } from "react";
-import { useRouter,useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type TotpFactor={id:string,status:string,friendly_name?:string};
 export default function MfaSetup(){
- const router=useRouter();const params=useSearchParams();const next=params.get("next")==="/admin"?"/admin":"/admin";
+ const router=useRouter();const next="/admin";
  const [factor,setFactor]=useState<TotpFactor|null>(null);const [challengeId,setChallengeId]=useState("");const [qr,setQr]=useState("");const [secret,setSecret]=useState("");const [code,setCode]=useState("");const [busy,setBusy]=useState(true);const [error,setError]=useState("");const [info,setInfo]=useState("");
  useEffect(()=>{let active=true;(async()=>{try{const auth=createSupabaseBrowserClient().auth;const {data,error}=await auth.mfa.listFactors();if(error)throw error;const verified=(data.totp||[]).find(f=>f.status==="verified");if(verified){const {data:challenge,error:challengeError}=await auth.mfa.challenge({factorId:verified.id});if(challengeError)throw challengeError;if(active){setFactor(verified);setChallengeId(challenge.id);setInfo("Enter the current six-digit code from your authenticator app.");}}else{const {data:enrolled,error:enrollError}=await auth.mfa.enroll({factorType:"totp",friendlyName:"HANNYTHEREALTOR admin"});if(enrollError)throw enrollError;if(active){setFactor({id:enrolled.id,status:"unverified"});setQr(enrolled.totp.qr_code);setSecret(enrolled.totp.secret);setInfo("Scan the QR code with Google Authenticator, Microsoft Authenticator, or another TOTP app.");}}}catch(e){if(active)setError(e instanceof Error?e.message:"Could not start MFA setup.");}finally{if(active)setBusy(false);}})();return()=>{active=false;};},[]);
  async function verify(e:React.FormEvent){e.preventDefault();if(!factor)return;setBusy(true);setError("");try{const auth=createSupabaseBrowserClient().auth;if(factor.status==="verified"){const {error}=await auth.mfa.challengeAndVerify({factorId:factor.id,code});if(error)throw error;}else{const {data:challenge,error:challengeError}=await auth.mfa.challenge({factorId:factor.id});if(challengeError)throw challengeError;const {error}=await auth.mfa.verify({factorId:factor.id,challengeId:challenge.id,code});if(error)throw error;}const {data:level}=await auth.mfa.getAuthenticatorAssuranceLevel();if(level.currentLevel!=="aal2")throw new Error("MFA verification did not reach the required security level.");router.replace(next);router.refresh();}catch(e){setError(e instanceof Error?e.message:"The verification code was not accepted.");}finally{setBusy(false);}}
