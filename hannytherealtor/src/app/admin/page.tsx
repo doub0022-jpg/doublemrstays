@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { ArrowUpRight, ImagePlus, LogOut, Plus, ShieldCheck, Trash2 } from "lucide-react";
@@ -24,9 +24,11 @@ export default function AdminPage() {
   const [mfaFactorId, setMfaFactorId] = useState("");
   const [mfaQrCode, setMfaQrCode] = useState("");
   const [mfaCode, setMfaCode] = useState("");
+  const mfaCheckInProgress = useRef(false);
 
   async function continueWithMfa(current: any) {
-    if (!supabase) return;
+    if (!supabase || mfaCheckInProgress.current) return;
+    mfaCheckInProgress.current = true;
     setChecking(true);
     setError("");
     setMfaStep("none");
@@ -72,6 +74,7 @@ export default function AdminPage() {
       setError(mfaError instanceof Error ? mfaError.message : "Could not prepare administrator MFA.");
       setMfaStep("none");
     } finally {
+      mfaCheckInProgress.current = false;
       setChecking(false);
     }
   }
