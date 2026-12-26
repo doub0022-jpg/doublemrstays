@@ -23,6 +23,7 @@ export default function AdminPage() {
   const [mfaStep, setMfaStep] = useState<"none" | "enroll" | "challenge">("none");
   const [mfaFactorId, setMfaFactorId] = useState("");
   const [mfaQrCode, setMfaQrCode] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const mfaCheckInProgress = useRef(false);
 
@@ -58,6 +59,7 @@ export default function AdminPage() {
       if (verifiedTotp) {
         setMfaFactorId(verifiedTotp.id);
         setMfaQrCode("");
+        setMfaSecret("");
         setMfaStep("challenge");
       } else {
         const { data: enrollment, error: enrollmentError } =
@@ -68,6 +70,7 @@ export default function AdminPage() {
         if (enrollmentError) throw enrollmentError;
         setMfaFactorId(enrollment.id);
         setMfaQrCode(enrollment.totp.qr_code);
+        setMfaSecret(enrollment.totp.secret);
         setMfaStep("enroll");
       }
     } catch (mfaError) {
@@ -112,6 +115,7 @@ export default function AdminPage() {
       setUser(authData.user);
       setMfaStep("none");
       setMfaQrCode("");
+      setMfaSecret("");
       setMfaCode("");
       await supabase.from("profiles").upsert({
         id: authData.user.id,
@@ -260,6 +264,13 @@ export default function AdminPage() {
               <div className="mt-6 space-y-3 text-center">
                 <img src={mfaQrCode} alt="Scan this QR code with your authenticator app" className="mx-auto h-52 w-52 rounded-xl border border-slate-200 bg-white p-2" />
                 <p className="text-xs leading-5 text-slate-500">Scan this QR code with your authenticator app, then enter the six-digit code below.</p>
+                <div className="space-y-2 text-left">
+                  <label htmlFor="mfa-setup-key" className="block text-xs font-semibold text-slate-600">Or enter this setup key manually</label>
+                  <div className="flex gap-2">
+                    <input id="mfa-setup-key" value={mfaSecret} readOnly onFocus={e => e.currentTarget.select()} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs tracking-wider text-slate-700" />
+                    <button type="button" onClick={() => void navigator.clipboard.writeText(mfaSecret)} className="shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">Copy key</button>
+                  </div>
+                </div>
               </div>
             )}
             <form onSubmit={verifyMfa} className="mt-6 space-y-4">
