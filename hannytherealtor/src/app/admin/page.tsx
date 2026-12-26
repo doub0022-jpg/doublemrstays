@@ -150,19 +150,19 @@ export default function AdminPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[#F4F8F9] text-[#0F8B8D]">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#F4F8F9] text-[#0F8B8D]">
       <header className="border-b border-[#dcebec] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#0F8B8D]">HannyTherealtor</p><h1 className="mt-1 text-xl font-semibold">Admin Studio</h1></div>
           <button onClick={() => supabase?.auth.signOut()} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"><LogOut size={16}/> Sign out</button>
         </div>
       </header>
-      <div className="mx-auto grid max-w-6xl gap-7 px-5 py-8 lg:grid-cols-[1.1fr_.9fr]">
-        <section className="rounded-3xl border border-[#dcebec] bg-white p-5 sm:p-7">
+      <div className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-1 gap-5 px-4 py-6 sm:px-5 sm:py-8 xl:grid-cols-[minmax(0,1.05fr)_minmax(360px,.95fr)] xl:items-start">
+        <section className="w-full min-w-0 rounded-3xl border border-[#dcebec] bg-white p-4 sm:p-6 lg:p-7">
           <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#0F8B8D]">Create content</p><h2 className="mt-1 text-2xl font-semibold">Add a new listing</h2><p className="mt-2 text-sm text-slate-500">Enter the details as if you were creating a post. Save as a draft or publish it.</p></div>
           <form onSubmit={saveListing} className="space-y-4">
             <label className="block text-sm font-medium">Listing title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Three-bedroom apartment in Lekki" className="admin-input"/></label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium">Category<select value={form.listing_type} onChange={e=>setForm({...form,listing_type:e.target.value})} className="admin-input"><option value="stay">Apartment / shortlet / hotel</option><option value="property">House / villa / real estate</option><option value="car">Car</option><option value="cruise">Boat / yacht / cruise</option><option value="experience">Experience</option><option value="service">Concierge service</option></select></label>
               <label className="block text-sm font-medium">Publication<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})} className="admin-input"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label>
             </div>
@@ -172,12 +172,12 @@ export default function AdminPage() {
               <label className="block text-sm font-medium">City<input required value={form.city} onChange={e=>setForm({...form,city:e.target.value})} className="admin-input"/></label>
             </div>
             <label className="block text-sm font-medium">Street address (optional)<input value={form.address} onChange={e=>setForm({...form,address:e.target.value})} className="admin-input"/></label>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-sm font-medium">Price<input type="number" min="0" value={form.price_amount} onChange={e=>setForm({...form,price_amount:e.target.value})} placeholder="150000" className="admin-input"/></label>
               <label className="block text-sm font-medium">Currency<select value={form.currency} onChange={e=>setForm({...form,currency:e.target.value})} className="admin-input"><option value="NGN">NGN ₦</option><option value="USD">USD $</option><option value="ZAR">ZAR R</option><option value="GBP">GBP £</option></select></label>
               <label className="block text-sm font-medium">Price unit<select value={form.price_unit} onChange={e=>setForm({...form,price_unit:e.target.value})} className="admin-input"><option value="night">Per night</option><option value="day">Per day</option><option value="hour">Per hour</option><option value="trip">Per trip</option><option value="total">Total price</option></select></label>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-sm font-medium">Bedrooms<input type="number" min="0" value={form.bedrooms} onChange={e=>setForm({...form,bedrooms:e.target.value})} className="admin-input"/></label>
               <label className="block text-sm font-medium">Bathrooms<input type="number" min="0" value={form.bathrooms} onChange={e=>setForm({...form,bathrooms:e.target.value})} className="admin-input"/></label>
               <label className="block text-sm font-medium">Max guests<input type="number" min="1" value={form.max_guests} onChange={e=>setForm({...form,max_guests:e.target.value})} className="admin-input"/></label>
