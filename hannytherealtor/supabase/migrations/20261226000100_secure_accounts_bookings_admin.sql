@@ -111,7 +111,7 @@ CREATE POLICY reviews_guest_create ON public.reviews
     user_id = (SELECT auth.uid())
     AND EXISTS (
       SELECT 1 FROM public.bookings b
-      WHERE b.id = booking_id AND b.listing_id = listing_id
+      WHERE b.id = reviews.booking_id AND b.listing_id = reviews.listing_id
         AND b.guest_id = (SELECT auth.uid())
         AND b.status IN ('completed', 'checked_out')
     )
@@ -285,7 +285,7 @@ DECLARE
   record_id text;
 BEGIN
   IF NOT public.hanny_admin_mfa_ok() THEN
-    RETURN COALESCE(NEW, OLD);
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
   END IF;
   row_data := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
   record_id := COALESCE(row_data ->> 'id', row_data ->> 'slug');
@@ -298,9 +298,9 @@ BEGIN
     record_id,
     jsonb_build_object('record_id', record_id)
   );
-  RETURN COALESCE(NEW, OLD);
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END;
-$$;
+$;
 REVOKE ALL ON FUNCTION public.hanny_capture_admin_change() FROM PUBLIC;
 
 DO $$
