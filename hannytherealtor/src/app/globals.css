@@ -18,6 +18,8 @@
   --glass-shadow: 0 16px 48px rgba(46,58,89,.10), inset 0 1px 0 rgba(255,255,255,.88);
 }
 
+html[data-theme="dark"] img[alt="hannytherealtor" i] { content: url("/logo-dark.svg"); }
+
 html[data-theme="dark"] {
   color-scheme: dark;
   --page: #102F3A;
